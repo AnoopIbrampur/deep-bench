@@ -74,3 +74,24 @@ test("scout-schedule.json is consistent", { skip: !hasScout && "no scout data" }
   assert.equal(ids.size, players.length, "duplicate player ids");
   for (const id of [...sched.days, ...sched.preseason]) assert.ok(ids.has(id), `schedule id ${id} not in players`);
 });
+
+const hasCross = has && existsSync(new URL("crossover-schedule.json", dir));
+
+test("crossover-schedule.json is well formed", { skip: !hasCross && "no crossover data" }, () => {
+  const sched = read("crossover-schedule.json");
+  const prompts = read("prompts.json");
+  assert.equal(sched.days.length, 730);
+  assert.equal(sched.preseason.length, 30);
+  const n = sched.criteria.length;
+  for (const [text, short] of sched.criteria) {
+    assert.equal(typeof text, "string");
+    assert.ok(short.length > 0, `${text} has no short label`);
+  }
+  for (const g of [...sched.days, ...sched.preseason]) {
+    assert.equal(g.length, 6);
+    assert.equal(new Set(g).size, 6, `grid ${g} repeats a criterion`);
+    for (const i of g) assert.ok(Number.isInteger(i) && i >= 0 && i < n, `index ${i} out of range`);
+  }
+  const texts = new Set(prompts.map((p) => p.t));
+  for (const [text] of sched.criteria) assert.ok(texts.has(text), `criterion not in prompts.json: ${text}`);
+});
