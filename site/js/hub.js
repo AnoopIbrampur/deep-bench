@@ -5,6 +5,7 @@ import { localDayNumber, PER_DAY } from "./daily.js";
 import { summarize } from "./stats.js";
 import { scoutStatus, summarizeScout, MAX_GUESSES } from "./scoutcore.js";
 import { crossoverStatus, sanitizeState, summarizeCrossover, SHOTS } from "./crossovercore.js";
+import { squadsStatus, summarizeSquads, MISTAKES } from "./squadscore.js";
 
 const KEY = "deepbench:v1";
 const TICKER = "DEEP BENCH · DAILY BASKETBALL GAMES · NEW PUZZLES AT MIDNIGHT";
@@ -38,6 +39,15 @@ export const GAMES = [
     skin: SKIN[1],
     blurb: "A 3×3 grid of teams and feats. Fill each square with a player who fits both; deeper cuts score more.",
   },
+  {
+    id: "squads",
+    title: "Squads",
+    live: true,
+    href: "squads/",
+    jersey: "#a78bfa",
+    skin: SKIN[3],
+    blurb: "Sixteen players, four hidden links. Sort them into groups of four before you make four mistakes.",
+  },
 ];
 
 export function dateTag(date = new Date()) {
@@ -64,6 +74,10 @@ export function scoutMeta(today, streak = 0) {
 
 export function crossoverMeta(today, streak = 0) {
   return `#${today} · ${SHOTS} shots · about 4 min` + (streak > 0 ? ` · streak ${streak}` : "");
+}
+
+export function squadsMeta(today, streak = 0) {
+  return `#${today} · ${MISTAKES} mistakes · about 3 min` + (streak > 0 ? ` · streak ${streak}` : "");
 }
 
 export function liveCount(games = GAMES) {
@@ -98,6 +112,11 @@ const VIEWS = {
       meta: crossoverMeta(today, summarizeCrossover(load("deepbench:crossover:v1:history", {}) || {}, today).streak),
     };
   },
+  // the saved state records found groups and every guess, so the pill needs no board
+  squads: (today) => ({
+    st: squadsStatus(load(`deepbench:squads:v1:day:${today}`, null)),
+    meta: squadsMeta(today, summarizeSquads(load("deepbench:squads:v1:history", {}) || {}, today).streak),
+  }),
 };
 
 function cardHTML(g, i, today) {

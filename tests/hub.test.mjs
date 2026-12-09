@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cutsStatus, cutsMeta, scoutMeta, crossoverMeta, dateTag, clockLine, liveCount, GAMES } from "../site/js/hub.js";
+import { cutsStatus, cutsMeta, scoutMeta, crossoverMeta, squadsMeta, dateTag, clockLine, liveCount, GAMES } from "../site/js/hub.js";
 
 test("cutsStatus: no state is New today / Play", () => {
   assert.deepEqual(cutsStatus(null, 7), { pill: "New today", button: "Play" });
@@ -44,8 +44,16 @@ test("Crossover is live and linked", () => {
   const g = GAMES.find((x) => x.id === "crossover");
   assert.equal(g.live, true);
   assert.equal(g.href, "crossover/");
-  assert.equal(liveCount(), 3);
-  assert.equal(clockLine(liveCount()), "TONIGHT · 3 GAMES");
   assert.equal(crossoverMeta(4, 0), "#4 · 9 shots · about 4 min");
   assert.equal(crossoverMeta(4, 3), "#4 · 9 shots · about 4 min · streak 3");
+});
+
+test("Squads is live and linked; four games tonight", () => {
+  const g = GAMES.find((x) => x.id === "squads");
+  assert.equal(g.live, true);
+  assert.equal(g.href, "squads/");
+  assert.equal(liveCount(), 4);
+  assert.equal(clockLine(liveCount()), "TONIGHT · 4 GAMES");
+  assert.equal(squadsMeta(2, 0), "#2 · 4 mistakes · about 3 min");
+  assert.equal(squadsMeta(2, 1), "#2 · 4 mistakes · about 3 min · streak 1");
 });
