@@ -8,6 +8,13 @@ test("share text has total, squares, deepest cut", () => {
   assert.equal(t, "Deep Bench #3 · 288/700\n🟦⬛🟩🟨🟧🟦⬛\nDeepest cut: 100\nhttps://x");
 });
 
+test("share label replaces the title for archive and preseason", () => {
+  const a = [{ points: 10 }, { points: 0 }];
+  assert.equal(shareText(3, a, "https://x", "Deep Bench #3 (archive)"), "Deep Bench #3 (archive) · 10/200\n🟧⬛\nDeepest cut: 10\nhttps://x");
+  assert.equal(shareText(7, a, "https://x", "Deep Bench Preseason 7").split("\n")[0], "Deep Bench Preseason 7 · 10/200");
+  assert.equal(shareText(3, a, "https://x", undefined).split("\n")[0], "Deep Bench #3 · 10/200");
+});
+
 test("empty history", () => {
   assert.deepEqual(summarize({}, 5), { played: 0, avg: 0, best: 0, streak: 0, longest: 0 });
 });
