@@ -1,12 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>
+    (function () {
+      if (/^#(archive|how|stats|play|d\/\d+|p\/\d+)$/.test(location.hash)) location.replace("cuts/" + location.hash);
+    })();
+  </script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Deep Bench — daily basketball trivia</title>
-  <meta name="description" content="Seven prompts, a 24-second shot clock. Name a player who fits — the more obscure, the more points.">
+  <title>Deep Bench · daily basketball games</title>
+  <meta name="description" content="Daily basketball games. Everyone gets the same puzzles, and new ones drop at local midnight.">
   <meta property="og:title" content="Deep Bench">
-  <meta property="og:description" content="Daily basketball trivia where the obscure right answer wins.">
+  <meta property="og:description" content="Daily basketball games. New puzzles at local midnight.">
   <meta name="theme-color" content="#07111c">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1b2b'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%2306b6d4' stroke-width='2'/%3E%3Cpath d='M7 16h18M16 7v18' stroke='%2306b6d4' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,18 +28,18 @@
         </span>
         Deep Bench
       </a>
-      <nav class="nav" aria-label="Main">
-        <button data-view="play" aria-current="page">Today</button>
-        <button data-view="archive">Archive</button>
-        <button data-view="how">How scoring works</button>
-        <button data-view="stats">Your stats</button>
-      </nav>
       <span class="puzzle-tag" id="puzzle-tag"></span>
     </div>
   </header>
 
-  <main id="app" aria-live="polite">
-    <div class="loading">Loading the roster…</div>
+  <main id="app">
+    <section class="card hub-hero">
+      <div class="arena" aria-hidden="true"><canvas width="240" height="72"></canvas></div>
+      <h1>Pick a game</h1>
+      <p>Daily basketball games. Everyone gets the same puzzles, and new ones drop at local midnight.</p>
+    </section>
+    <ul class="games" id="games"></ul>
+    <noscript><p class="muted">Deep Bench needs JavaScript. <a href="cuts/">Play Deep Cuts</a>.</p></noscript>
   </main>
 
   <footer>
@@ -43,8 +48,6 @@
     <a href="https://github.com/AnoopIbrampur/deep-bench">Source</a>
   </footer>
 
-  <div class="toast" id="toast" role="status"></div>
-
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/hub.js"></script>
 </body>
 </html>

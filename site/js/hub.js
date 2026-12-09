@@ -1,0 +1,95 @@
+// The Deep Bench hub: a list of daily games. Pure helpers are exported for Node tests;
+// everything that touches the DOM runs only under `typeof document !== "undefined"`.
+import { createStage, spriteSVG, SKIN } from "./jumbotron.js";
+import { localDayNumber, PER_DAY } from "./daily.js";
+import { summarize } from "./stats.js";
+
+const KEY = "deepbench:v1";
+const TICKER = "DEEP BENCH · DAILY BASKETBALL GAMES · NEW PUZZLES AT MIDNIGHT";
+
+// Add a game with one entry. `live: false` renders a non-link "coming soon" card.
+export const GAMES = [
+  {
+    id: "cuts",
+    title: "Deep Cuts",
+    live: true,
+    href: "cuts/",
+    jersey: "#5b84ff",
+    skin: SKIN[0],
+    blurb: "Seven prompts, a 24-second shot clock. Name a player who fits; the more obscure, the more points.",
+  },
+  {
+    id: "scouting",
+    title: "Scouting Report",
+    live: false,
+    jersey: "#475569",
+    skin: SKIN[2],
+    blurb: "Guess the mystery player in 8 tries. Every guess shows how close you are on team, position, height, age and number.",
+  },
+];
+
+export function dateTag(date = new Date()) {
+  return date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+}
+
+const totalOf = (answers) => answers.reduce((s, a) => s + (Number(a && a.points) || 0), 0);
+
+// state: the saved day state ({answers: [...]}) or null/undefined when nothing is saved.
+export function cutsStatus(state, perDay = PER_DAY) {
+  const answers = state && Array.isArray(state.answers) ? state.answers : [];
+  if (!answers.length) return { pill: "New today", button: "Play" };
+  if (answers.length >= perDay) return { pill: `Done · ${totalOf(answers)} pts`, button: "See results" };
+  return { pill: `Resume · ${answers.length} of ${perDay}`, button: "Resume" };
+}
+
+export function cutsMeta(today, streak = 0, perDay = PER_DAY) {
+  return `#${today} · ${perDay} prompts · about 3 min` + (streak > 0 ? ` · streak ${streak}` : "");
+}
+
+export function liveCount(games = GAMES) {
+  return games.filter((g) => g.live).length;
+}
+
+export function clockLine(count) {
+  return `TONIGHT · ${count} ${count === 1 ? "GAME" : "GAMES"}`;
+}
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function load(k, fallback) {
+  try { return JSON.parse(localStorage.getItem(`${KEY}:${k}`)) ?? fallback; } catch { return fallback; }
+}
+
+function cardHTML(g, i, today) {
+  const style = `style="animation-delay:${i * 60}ms"`;
+  const icon = `<span class="game-icon">${spriteSVG(g.jersey, g.skin)}</span>`;
+  if (!g.live) {
+    return `<li class="game-card soon" ${style}>${icon}
+      <div class="game-body"><h2>${esc(g.title)}</h2><p>${esc(g.blurb)}</p></div>
+      <div class="game-side"><span class="status-pill">Coming soon</span></div></li>`;
+  }
+  const st = cutsStatus(load(`day:${today}`, null));
+  const streak = summarize(load("history", {}) || {}, today).streak;
+  return `<li class="game-li" ${style}><a class="game-card" href="${esc(g.href)}">${icon}
+    <div class="game-body"><h2>${esc(g.title)}</h2><p>${esc(g.blurb)}</p>
+      <div class="game-meta">${esc(cutsMeta(today, streak))}</div></div>
+    <div class="game-side"><span class="status-pill${st.button === "Play" ? " fresh" : ""}">${esc(st.pill)}</span>
+      <span class="btn">${esc(st.button)}</span></div></a></li>`;
+}
+
+if (typeof document !== "undefined") {
+  // index.html's inline script redirects old single-page links on load; this covers a hash typed into an open hub.
+  const OLD = /^#(archive|how|stats|play|d\/\d+|p\/\d+)$/;
+  window.addEventListener("hashchange", () => { if (OLD.test(location.hash)) location.replace("cuts/" + location.hash); });
+  const today = localDayNumber();
+  const tag = document.getElementById("puzzle-tag");
+  if (tag) tag.textContent = dateTag();
+  const list = document.getElementById("games");
+  if (list) list.innerHTML = GAMES.map((g, i) => cardHTML(g, i, today)).join("");
+  const canvas = document.querySelector(".arena canvas");
+  if (canvas) {
+    const stage = createStage(canvas, { reduceMotion: matchMedia("(prefers-reduced-motion: reduce)").matches });
+    stage.setTicker(TICKER);
+    stage.setClockText(clockLine(liveCount()));
+  }
+}
