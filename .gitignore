@@ -1,5 +1,5 @@
 .venv/
-data/raw/
+data/raw/**/*.tmp
 __pycache__/
 node_modules/
 .DS_Store
