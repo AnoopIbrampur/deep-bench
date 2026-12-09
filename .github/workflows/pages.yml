@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_run:  # pushes made by the nightly refresh's GITHUB_TOKEN don't trigger 'push'
+    workflows: ["Nightly stats refresh"]
+    types: [completed]
 permissions:
   contents: read
   pages: write
