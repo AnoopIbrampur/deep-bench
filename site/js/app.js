@@ -1,6 +1,6 @@
 import { buildIndex, resolve } from "./match.js";
 import { scoreAnswer, band } from "./score.js";
-import { localDayNumber, promptsForDay, PER_DAY } from "./daily.js";
+import { localDayNumber, promptsForDay, dateForDay, archiveDays, PER_DAY } from "./daily.js";
 import { shareText, LEGEND } from "./share.js";
 import { summarize } from "./stats.js";
 
@@ -15,7 +15,10 @@ const CATS = {
   "team-season": "Franchise · season", career: "Career", name: "Name game", awards: "Hardware", titles: "Rings",
 };
 
-let players, prompts, schedule, index, day, todays;
+let players, prompts, schedule, preseason, index, todays;
+let today = 1; // real puzzle number for the local date, refreshed on every route
+// The puzzle on screen: {kind:"day"|"pre", n, label, dateText, storageKey, live}
+let current = null;
 let statsAsOf = "";
 
 // The build writes a balanced 2-year schedule; past its end, fall back to a seeded walk.
@@ -32,8 +35,8 @@ function load(k, fallback) {
 function save(k, v) {
   try { localStorage.setItem(`${KEY}:${k}`, JSON.stringify(v)); } catch { /* private mode */ }
 }
-const getState = () => load(`day:${day}`, { answers: [], startedAt: null });
-const setState = (s) => save(`day:${day}`, s);
+const getState = () => load(current.storageKey, { answers: [], startedAt: null });
+const setState = (s) => save(current.storageKey, s);
 
 // ---------------------------------------------------------------- helpers
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -63,7 +66,7 @@ function stopTimer() {
 // ---------------------------------------------------------------- views
 function render() {
   stopTimer();
-  setNav("play");
+  setNav(current.live ? "play" : "archive");
   let s = getState();
   const stale = s.answers.some((a, k) => a.q && todays[k] && a.q !== todays[k].t);
   if (stale && s.answers.length < todays.length) {
@@ -79,7 +82,8 @@ function renderIntro() {
   const played = Object.keys(load("history", {})).length;
   app.innerHTML = `
     <section class="card">
-      <p class="eyebrow">Puzzle #${day} · ${new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}</p>
+      <p class="eyebrow">${eyebrow()}</p>
+      ${archiveNote()}
       <h1>Go to the <span class="grad-text">deep bench.</span></h1>
       <p>Seven prompts. Name one NBA player who fits each. Anyone can name the superstar — the points are at the end of the bench.</p>
       <ol class="rules">
@@ -95,7 +99,9 @@ function renderIntro() {
       </div>
       <div class="row">
         <button class="btn" id="start">Tip off</button>
-        ${played ? `<button class="ghost" data-go="stats">Your stats</button>` : ""}
+        ${current.live
+          ? `${played ? `<button class="ghost" data-go="stats">Your stats</button>` : ""}<button class="ghost" data-go="archive">Archive</button>`
+          : `<button class="ghost" data-go="archive">Back to archive</button>`}
       </div>
     </section>`;
   document.getElementById("start").onclick = () => {
@@ -159,7 +165,7 @@ function renderQuestion(s) {
     st.answers.push(answer);
     st.startedAt = null;
     setState(st);
-    if (st.answers.length >= todays.length) recordHistory(st);
+    if (st.answers.length >= todays.length && current.live) recordHistory(st);
     showResult(answer, st.answers.length >= todays.length);
   };
 
@@ -233,7 +239,7 @@ function showResult(a, last) {
 
 function recordHistory(s) {
   const h = load("history", {});
-  h[day] = total(s.answers);
+  h[current.n] = total(s.answers);
   save("history", h);
 }
 
@@ -245,7 +251,7 @@ function boxRow(pr, a) {
 }
 
 function statsHTML() {
-  const st = summarize(load("history", {}), day);
+  const st = summarize(load("history", {}), localDayNumber());
   return `<div class="stats">
       <div class="stat"><b>${st.played}</b><span>Played</span></div>
       <div class="stat"><b>${st.streak}</b><span>Streak</span></div>
@@ -266,7 +272,8 @@ function renderBox(s) {
   const max = todays.length * 100;
   app.innerHTML = `
     <section class="card">
-      <p class="eyebrow">Puzzle #${day} · final</p>
+      <p class="eyebrow">${esc(current.label)} · final</p>
+      ${archiveNote()}
       <div class="total"><b class="grad-text">${t}</b><span class="muted">/ ${max}</span></div>
       <p>${verdict(t / max)}</p>
       <table class="box">
@@ -275,15 +282,18 @@ function renderBox(s) {
       </table>
       <div class="row">
         <button class="btn" id="share">Share result</button>
-        <span class="muted" style="font-size:14px">Next puzzle in ${untilMidnight()}</span>
+        ${current.live
+          ? `<button class="ghost" data-go="archive">Archive</button><span class="muted" style="font-size:14px">Next puzzle in ${untilMidnight()}</span>`
+          : `<button class="ghost" data-go="archive">Back to archive</button>`}
       </div>
     </section>
-    <section class="card">
+    ${current.live ? `<section class="card">
       <h2>Your stats</h2>
       ${statsHTML()}
-    </section>`;
+    </section>` : ""}`;
+  bindGo();
   document.getElementById("share").onclick = async () => {
-    const text = shareText(day, s.answers, SITE_URL);
+    const text = shareText(current.n, s.answers, SITE_URL, shareLabel());
     try {
       if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ text });
       else { await navigator.clipboard.writeText(text); toast("Copied to clipboard"); }
@@ -340,35 +350,140 @@ function renderStats() {
 function go(view) {
   if (view === "how") return renderHow();
   if (view === "stats") return renderStats();
-  return render();
+  if (view === "archive") return navigate("#archive");
+  return navigate("");
 }
 
 function bindGo() {
   app.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
 }
 
+// ---------------------------------------------------------------- archive
+function shareLabel() {
+  if (current.live) return undefined;
+  return current.kind === "pre" ? `Deep Bench Preseason ${current.n}` : `Deep Bench #${current.n} (archive)`;
+}
+
+function eyebrow() {
+  return current.dateText ? `${esc(current.label)} · ${esc(current.dateText)}` : esc(current.label);
+}
+
+function archiveNote() {
+  return current.live ? "" : `<p class="archive-note"><span class="pill">Archive</span> Doesn't count toward your streak or stats.</p>`;
+}
+
+const dayLong = (n) => dateForDay(n).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+const daysShort = (n) => dateForDay(n).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+
+function makePuzzle(kind, n) {
+  if (kind === "pre") {
+    return { kind, n, label: `Preseason ${n}`, dateText: "", storageKey: `pre:${n}`, live: false };
+  }
+  return { kind, n, label: `Puzzle #${n}`, dateText: dayLong(n), storageKey: `day:${n}`, live: n === today };
+}
+
+function promptsOf(p) {
+  const ids = p.kind === "pre" ? preseason[p.n - 1] : todaysPrompts(p.n);
+  return ids.map((k) => prompts[k]);
+}
+
+function setCurrent(p) {
+  current = p;
+  todays = promptsOf(p);
+  document.getElementById("puzzle-tag").textContent = p.kind === "pre" ? `Preseason ${p.n}` : `#${p.n}`;
+}
+
+function archiveRow(p) {
+  const st = load(p.storageKey, null);
+  const size = promptsOf(p).length;
+  const done = st && st.answers.length >= size;
+  const started = st && !done && (st.answers.length > 0 || st.startedAt);
+  const res = done
+    ? `<span class="res done">${total(st.answers)}<span class="muted"> / ${size * 100}</span></span>`
+    : `<span class="res play">${started ? "Resume" : "Play"} <span aria-hidden="true">→</span></span>`;
+  const mid = p.kind === "pre" ? "Preseason" : daysShort(p.n);
+  const href = p.kind === "pre" ? `#p/${p.n}` : `#d/${p.n}`;
+  return `<a class="arow" href="${href}"><span class="num">${p.kind === "pre" ? "P" : "#"}${p.n}</span><span class="when">${mid}</span>${res}</a>`;
+}
+
+function renderArchive() {
+  stopTimer();
+  setNav("archive");
+  document.getElementById("puzzle-tag").textContent = `#${today}`;
+  const past = archiveDays(today);
+  const pastHTML = past.length
+    ? `<div class="alist">${past.map((n) => archiveRow(makePuzzle("day", n))).join("")}</div>`
+    : `<p class="muted">Your first past puzzle arrives tomorrow.</p>`;
+  const pre = preseason
+    ? `<section class="card">
+        <h2>Preseason</h2>
+        <p class="muted">${preseason.length} extra puzzles to play any time. They never count toward your streak or stats.</p>
+        <div class="alist">${preseason.map((_, k) => archiveRow(makePuzzle("pre", k + 1))).join("")}</div>
+      </section>`
+    : "";
+  app.innerHTML = `
+    <section class="card">
+      <p class="eyebrow">Archive</p>
+      <h2>Past puzzles</h2>
+      ${pastHTML}
+    </section>
+    ${pre}`;
+}
+
+// ---------------------------------------------------------------- routing
+// "" = today, "#archive", "#d/N" = past real day, "#p/N" = preseason.
+function navigate(hash) {
+  if (location.hash === hash || (!hash && !location.hash)) return route();
+  if (hash) location.hash = hash; // hashchange routes
+  else {
+    history.pushState(null, "", location.pathname + location.search);
+    route();
+  }
+}
+
+function route() {
+  stopTimer();
+  today = localDayNumber();
+  const h = location.hash;
+  if (h === "#archive") return renderArchive();
+  let m = /^#d\/(\d+)$/.exec(h);
+  if (m && +m[1] >= 1 && +m[1] < today) {
+    setCurrent(makePuzzle("day", +m[1]));
+    return render();
+  }
+  m = /^#p\/(\d+)$/.exec(h);
+  if (m && preseason && +m[1] >= 1 && +m[1] <= preseason.length) {
+    setCurrent(makePuzzle("pre", +m[1]));
+    return render();
+  }
+  if (h) history.replaceState(null, "", location.pathname + location.search); // bad hash, today, or future: go home
+  setCurrent(makePuzzle("day", today));
+  render();
+}
+
 // ---------------------------------------------------------------- boot
 async function boot() {
   try {
-    const [p, q, sch] = await Promise.all([
+    const [p, q, sch, pre] = await Promise.all([
       fetch("data/players.json").then((r) => r.json()),
       fetch("data/prompts.json").then((r) => r.json()),
       fetch("data/schedule.json").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      // optional: a failed preseason fetch only hides the Preseason section
+      fetch("data/preseason.json").then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ]);
     fetch("data/meta.json").then((r) => (r.ok ? r.json() : {})).then((m) => { statsAsOf = m.statsAsOf || ""; }).catch(() => {});
     players = p;
     schedule = sch;
+    preseason = Array.isArray(pre) && pre.length && pre.every((d) => Array.isArray(d) && d.length) ? pre : null;
     prompts = q.map((x) => ({ ...x, answers: x.a }));
   } catch {
     app.innerHTML = `<section class="card"><h2>Couldn't load the roster</h2><p>Check your connection and refresh.</p></section>`;
     return;
   }
   index = buildIndex(players.map((pl, id) => ({ id, name: pl[0] })));
-  day = localDayNumber();
-  todays = todaysPrompts(day).map((k) => prompts[k]);
-  document.getElementById("puzzle-tag").textContent = `#${day}`;
   document.querySelectorAll(".nav button").forEach((b) => (b.onclick = () => go(b.dataset.view)));
-  render();
+  window.addEventListener("hashchange", route);
+  route();
 }
 
 boot();

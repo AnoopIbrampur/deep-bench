@@ -27,3 +27,15 @@ test("site data is internally consistent", { skip: !has && "no built data" }, ()
     for (const i of day) assert.ok(i >= 0 && i < prompts.length);
   }
 });
+
+test("preseason.json is consistent", { skip: !has && "no built data" }, () => {
+  const prompts = read("prompts.json");
+  const pre = read("preseason.json");
+  assert.equal(pre.length, 30);
+  for (const day of pre) {
+    assert.equal(day.length, 7);
+    assert.equal(new Set(day).size, 7);
+    for (const i of day) assert.ok(Number.isInteger(i) && i >= 0 && i < prompts.length);
+    assert.equal(new Set(day.map((i) => prompts[i].c)).size, 7, "a preseason day repeats a category");
+  }
+});

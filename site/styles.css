@@ -202,6 +202,26 @@ footer a { color: var(--muted); }
 
 .loading { text-align: center; color: var(--muted); padding: 60px 0; }
 
+/* ---------- archive ---------- */
+.pill {
+  display: inline-block; font-family: var(--mono); font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase;
+  padding: 3px 9px; border-radius: 999px; background: var(--amber-soft); color: var(--amber); margin-right: 6px;
+}
+.archive-note { font-size: 14px; color: var(--muted); margin: -2px 0 14px; }
+.alist { display: grid; gap: 6px; margin-top: 14px; }
+.arow {
+  display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center;
+  padding: 12px 14px; border-radius: 12px; background: var(--surface-2); color: var(--ink);
+  text-decoration: none; border: 1px solid transparent; transition: background 0.16s var(--ease-out), border-color 0.16s var(--ease-out);
+}
+.arow:hover { background: var(--line); border-color: var(--line-2); }
+.arow:focus-visible { outline: 3px solid rgba(91, 132, 255, 0.5); outline-offset: 2px; }
+.arow .num { font-family: var(--mono); font-weight: 600; color: var(--muted); }
+.arow .when { color: var(--ink-2); font-size: 15px; }
+.arow .res { font-family: var(--mono); font-size: 14px; font-variant-numeric: tabular-nums; }
+.arow .res.done { color: var(--mint); font-weight: 650; }
+.arow .res.play { color: var(--pulse); font-weight: 560; }
+
 @media (max-width: 560px) {
   main { padding: 20px 14px 48px; }
   .card { padding: 20px; }
