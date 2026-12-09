@@ -1,38 +1,36 @@
-/* Deep Bench — visual tokens follow the Fish Market look:
-   cool blue-grey canvas, navy ink, Geist, blue→cyan gradient, white lifted cards. */
+/* Deep Bench — dark theme: deep navy canvas, light ink, Geist, blue→cyan gradient. */
 :root {
-  --canvas: #eef3f8;
-  --surface: #fff;
-  --surface-2: #f4f6fa;
-  --glass: rgba(214, 236, 247, 0.55);
-  --ink: #0b1b2b;
-  --ink-2: #2a3440;
-  --muted: #5b6b7c;
-  --line: #e3e8ef;
-  --line-2: #0b1b2b24;
-  --pulse: #1e4ed8;
-  --pulse-soft: #eef2ff;
-  --live: #0891b2;
-  --live-soft: #0891b224;
-  --mint: #065f46;
-  --mint-mark: #0f9d76;
-  --mint-soft: #d1fae5;
-  --amber: #92400e;
-  --amber-soft: #fef3c7;
-  --coral: #b4232a;
-  --coral-mark: #e5484d;
-  --coral-soft: #fdecec;
+  --canvas: #07111c;
+  --surface: #0e1b2a;
+  --surface-2: #13243a;
+  --glass: rgba(7,17,28,0.62);
+  --ink: #e6edf5;
+  --ink-2: #c3cfdc;
+  --muted: #8496a9;
+  --line: #1d2f45;
+  --line-2: rgba(230,237,245,0.14);
+  --pulse: #5b84ff;
+  --pulse-soft: rgba(91,132,255,0.14);
+  --live: #22b8d6;
+  --live-soft: rgba(34,184,214,0.14);
+  --mint: #34d399;
+  --mint-mark: #10b981;
+  --mint-soft: rgba(16,185,129,0.14);
+  --amber: #fbbf24;
+  --amber-soft: rgba(251,191,36,0.12);
+  --coral: #f87171;
+  --coral-mark: #ef4444;
+  --coral-soft: rgba(239,68,68,0.14);
   --koi: #ff7a45;
   --referee: #1e3a8a;
-  --g1: #1e4ed8;
-  --g2: #0891b2;
+  --g1: #3b6cf6;
+  --g2: #06b6d4;
   --radius: 16px;
-  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 1px rgba(11, 27, 43, 0.04),
-    0 10px 28px -10px rgba(11, 27, 43, 0.14), 0 28px 60px -32px rgba(11, 27, 43, 0.22);
+  --card-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 0 0 1px rgba(255,255,255,0.06), 0 10px 28px -10px rgba(0,0,0,0.5), 0 28px 60px -32px rgba(0,0,0,0.7);
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --sans: "Geist", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --mono: "Geist Mono", ui-monospace, Menlo, monospace;
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
