@@ -1,6 +1,6 @@
 import { band } from "./score.js";
 
-const SQUARES = { deep: "🟦", bench: "🟩", rotation: "🟨", star: "🟧", miss: "⬛" };
+export const SQUARES = { deep: "🟦", bench: "🟩", rotation: "🟨", star: "🟧", miss: "⬛" };
 
 // `label` replaces the "Deep Bench #N" title (archive and preseason plays).
 export function shareText(day, answers, url, label) {
