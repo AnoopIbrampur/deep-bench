@@ -46,6 +46,11 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const fameOf = (id) => players[id][1];
 const years = (id) => (players[id][2] === players[id][3] ? `${players[id][2]}` : `${players[id][2]}–${players[id][3]}`);
 const JERSEY = { deep: "#5b84ff", bench: "#34d399", rotation: "#fbbf24", star: "#fb923c", miss: "#475569" };
+// Four franchises came over from the ABA in 1976; those seasons aren't NBA records.
+const abaNote = (pr) => (["team", "team-era", "two-teams", "team-season"].includes(pr.c) && /Nuggets|Pacers|Nets|Spurs/.test(pr.t)
+  ? `<p class="muted aba-note">NBA seasons only. ABA years don't count.</p>` : "");
+// prompts renamed since someone may have saved a game: same question, wider answers
+const sameQ = (t) => t.replace(/^Was drafted out of /, "Went to college at ");
 const total = (answers) => answers.reduce((s, a) => s + a.points, 0);
 
 function toast(msg) {
@@ -87,7 +92,7 @@ function render() {
   teardown();
   setNav(current.live ? "play" : "archive");
   let s = getState();
-  const stale = s.answers.some((a, k) => a.q && todays[k] && a.q !== todays[k].t);
+  const stale = s.answers.some((a, k) => a.q && todays[k] && sameQ(a.q) !== sameQ(todays[k].t));
   if (stale && s.answers.length < todays.length) {
     s = { answers: [], startedAt: null }; // puzzle data changed mid-game: start fresh
     setState(s);
@@ -168,6 +173,7 @@ function renderQuestion(s) {
       <span class="chip">${esc(CATS[pr.c] || pr.c)}</span>
       <p class="prompt-lead">Name a player who…</p>
       <p class="prompt-text">${esc(pr.t)}</p>
+      ${abaNote(pr)}
       <div class="rail" id="rail" aria-live="polite">
         <div class="slot">
           <span class="vchip">Q${i + 1} / ${todays.length}</span>

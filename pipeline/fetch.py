@@ -35,6 +35,24 @@ def fetch_index() -> None:
     d = drafthistory.DraftHistory(timeout=60)
     save(RAW / "draft.json", d.get_normalized_dict()["DraftHistory"])
     print("index saved")
+    time.sleep(PAUSE)
+    fetch_colleges()
+
+
+def fetch_colleges() -> None:
+    """One call: every player's school, so undrafted players count for college prompts too."""
+    from nba_api.stats.endpoints import playerindex
+
+    try:
+        r = playerindex.PlayerIndex(historical_nullable=1, league_id="00", timeout=60)
+        rows = r.get_normalized_dict()["PlayerIndex"]
+    except Exception as e:  # the saved copy is nearly as good; don't lose the whole refresh over it
+        print(f"colleges kept from last fetch ({type(e).__name__})")
+        return
+    if len(rows) < 5000:
+        print(f"colleges kept from last fetch (only {len(rows)} rows)")
+        return
+    save(RAW / "colleges.json", {str(x["PERSON_ID"]): x["COLLEGE"] for x in rows if x.get("COLLEGE")})
 
 
 def run_per_player(kind: str, ids: list[int], call, force: frozenset | set = frozenset()) -> None:

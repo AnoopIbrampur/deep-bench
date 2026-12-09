@@ -29,7 +29,7 @@ class LabelTest(unittest.TestCase):
         L = lambda t, c: x.short_label({"t": t, "c": c})
         self.assertEqual(L("Played for the Atlanta Hawks (incl. St. Louis, Milwaukee & Tri-Cities Hawks)", "team"), "Hawks")
         self.assertEqual(L("Played for the Portland Trail Blazers", "team"), "Trail Blazers")
-        self.assertEqual(L("Was drafted out of North Carolina", "college"), "North Carolina")
+        self.assertEqual(L("Went to college at North Carolina", "college"), "North Carolina")
         self.assertEqual(L("Was a first-round pick in the 1990s", "draft"), "1st-rounder, 1990s")
         self.assertEqual(L("Made an All-Star team", "awards"), "All-Star")
 

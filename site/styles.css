@@ -649,3 +649,5 @@ a.ghost { display: inline-flex; align-items: center; min-height: 44px; padding-t
   .sq-tile.shake, .sq-band.in { animation: none; }
 }
 @media (max-width: 420px) { .sq-mist-k { display: none; } }
+
+.aba-note { margin: 4px 0 0; font-size: 13px; }

@@ -62,6 +62,30 @@ FRANCHISES = {
 }
 
 
+# stats.nba.com's player index spells some schools differently from its draft history.
+SCHOOL_ALIASES = {
+    "UCLA": "California-Los Angeles", "UNLV": "Nevada-Las Vegas", "USC": "Southern California",
+    "Illinois-Urbana-Champaign": "Illinois", "St. John's": "St. John's (NY)", "St. John's, N.Y.": "St. John's (NY)",
+    "University of Texas at Austin": "Texas", "Memphis State": "Memphis", "LSU": "Louisiana State",
+    "University of California, Berkeley": "California", "NC State": "North Carolina State",
+}
+
+# Gold medalists who played in the NBA but whose stats.nba.com award list omits the medal.
+EXTRA_GOLD = {
+    2449,   # Luis Scola, Argentina 2004
+    78421,  # Alexander Volkov, USSR 1988
+    77061,  # Bill (Wilmer) Hosket, USA 1968
+    77093,  # Darrall Imhoff, USA 1960
+    77414,  # Clyde Lovellette, USA 1952
+    76897, 76131, 76098, 78012, 76210, 77425,  # USA 1948: Groza, Beard, Barker, Rollins, Boryla, Lumpp
+}
+
+
+def decades(year: int) -> set[int]:
+    """Calendar decades a season touches: 1999-00 is played in both the 1990s and the 2000s."""
+    return {year // 10 * 10, (year + 1) // 10 * 10}
+
+
 def fr(tid: int) -> str:
     name, note = FRANCHISES[tid]
     return f"the {name}" + (f" ({note})" if note else "")
@@ -87,6 +111,8 @@ class Player:
     career: dict = field(default_factory=dict)
     awards: list[dict] = field(default_factory=list)
     draft: dict | None = None
+    territorial: dict | None = None  # pre-1966 territorial pick (Wilt, Oscar's era): drafted, but no pick number
+    school: str = ""
     has_awards: bool = False
     fame: float = 0.0
     has_career: bool = False
@@ -105,10 +131,11 @@ def num(v) -> float:
 
 def load_players(raw: Path = RAW) -> list[Player]:
     index = json.loads((raw / "players.json").read_text())
-    drafts = {}
+    drafts, territorial = {}, {}
     for d in json.loads((raw / "draft.json").read_text()):
-        if d["DRAFT_TYPE"] == "Draft":
-            drafts.setdefault(d["PERSON_ID"], d)
+        (drafts if d["DRAFT_TYPE"] == "Draft" else territorial).setdefault(d["PERSON_ID"], d)
+    cf = raw / "colleges.json"
+    schools = json.loads(cf.read_text()) if cf.exists() else {}
     players = []
     for row in index:
         if row.get("GAMES_PLAYED_FLAG") != "Y":
@@ -145,6 +172,9 @@ def load_players(raw: Path = RAW) -> list[Player]:
             p.awards = json.loads(af.read_text())
             p.has_awards = True
         p.draft = drafts.get(pid)
+        p.territorial = territorial.get(pid)
+        school = schools.get(str(pid), "").strip()
+        p.school = SCHOOL_ALIASES.get(school, school)
         players.append(p)
     return players
 
@@ -226,7 +256,7 @@ def build_prompts(players: list[Player]) -> list[dict]:
     # Franchise by decade
     for tid in FRANCHISES:
         for dec in range(1950, 2030, 10):
-            members = [p for p in players if any(t == tid and dec <= y < dec + 10 for y, t, _ in p.stints)]
+            members = [p for p in players if any(t == tid and dec in decades(y) for y, t, _ in p.stints)]
             add(f"Played for {fr(tid)} in the {dec}s", "team-era", members)
 
     # Two franchises
@@ -239,19 +269,25 @@ def build_prompts(players: list[Player]) -> list[dict]:
 
     # Decades
     for dec in range(1940, 2030, 10):
-        add(f"Played in the NBA in the {dec}s", "era", [p for p in players if any(dec <= s.year < dec + 10 for s in p.seasons)])
+        add(f"Played in the NBA in the {dec}s", "era", [p for p in players if any(dec in decades(s.year) for s in p.seasons)])
 
     # Draft
+    # Colleges: anyone who went there, drafted or not (the draft record names the schools)
     college = defaultdict(list)
     for p in players:
-        d = p.draft
-        if d and d["ORGANIZATION_TYPE"] == "College/University" and d["ORGANIZATION"]:
-            college[d["ORGANIZATION"].strip()].append(p)
+        for d in (p.draft, p.territorial):
+            if d and d["ORGANIZATION_TYPE"] == "College/University" and d["ORGANIZATION"]:
+                org = d["ORGANIZATION"].strip()
+                if p not in college[org]:
+                    college[org].append(p)
+    for p in players:
+        if p.school in college and p not in college[p.school]:
+            college[p.school].append(p)
     for org, members in college.items():
-        add(f"Was drafted out of {org}", "college", members)
+        add(f"Went to college at {org}", "college", members)
     for tid in FRANCHISES:
         add(f"Was drafted by {fr(tid)}", "draft-team",
-            [p for p in players if p.draft and p.draft["TEAM_ID"] == tid])
+            [p for p in players if any(d and d["TEAM_ID"] == tid for d in (p.draft, p.territorial))])
     add("Was a No. 1 overall draft pick", "draft", [p for p in players if p.draft and p.draft["OVERALL_PICK"] == 1])
     add("Was a top-3 draft pick", "draft", [p for p in players if p.draft and 1 <= (p.draft["OVERALL_PICK"] or 0) <= 3])
     add("Was a top-10 draft pick", "draft", [p for p in players if p.draft and 1 <= (p.draft["OVERALL_PICK"] or 0) <= 10])
@@ -265,7 +301,9 @@ def build_prompts(players: list[Player]) -> list[dict]:
         [p for p in players if p.draft and p.draft["ORGANIZATION_TYPE"] == "Other Team/Club"])
     for dec in range(1950, 2030, 10):
         add(f"Was a first-round pick in the {dec}s", "draft",
-            [p for p in players if p.draft and p.draft["ROUND_NUMBER"] == 1 and dec <= int(p.draft["SEASON"]) < dec + 10])
+            [p for p in players
+             if (p.draft and p.draft["ROUND_NUMBER"] == 1 and dec <= int(p.draft["SEASON"]) < dec + 10)
+             or (p.territorial and dec <= int(p.territorial["SEASON"]) < dec + 10)])  # took the team's 1st-round pick
 
     # Single-season marks (TOT row when traded, 40+ games)
     season_marks = [
@@ -318,7 +356,7 @@ def build_prompts(players: list[Player]) -> list[dict]:
         ("Blocked 1,000+ career shots", lambda p: car("BLK")(p) >= 1000),
         ("Recorded 1,500+ career steals", lambda p: car("STL")(p) >= 1500),
         ("Spent his whole career (5+ seasons) with one franchise", lambda p: len(p.seasons) >= 5 and len(p.franchises) == 1),
-        ("Played in the NBA in three different decades", lambda p: len({s.year // 10 for s in p.seasons}) >= 3),
+        ("Played in the NBA in three different decades", lambda p: len(set().union(*(decades(s.year) for s in p.seasons))) >= 3),
         ("Played in the NBA after turning 38", lambda p: any(num(s.stats.get("PLAYER_AGE")) >= 38 for s in p.seasons)),
         ("Played in the NBA as a teenager (age 19 or younger)", lambda p: any(0 < num(s.stats.get("PLAYER_AGE")) <= 19 for s in p.seasons)),
     ]
@@ -355,7 +393,8 @@ def build_prompts(players: list[Player]) -> list[dict]:
             ("Was named NBA Player of the Week at least once", "NBA Player of the Week", 1),
         ]
         for text, desc, k in aw:
-            add(text, "awards", [p for p in players if p.award_count(desc) >= k])
+            extra = EXTRA_GOLD if desc == "Olympic Gold Medal" else set()
+            add(text, "awards", [p for p in players if p.award_count(desc) >= k or p.pid in extra])
         add("Won a title but never made an All-Star team", "awards",
             [p for p in players if p.award_count("NBA Champion") and not p.award_count("NBA All-Star")])
         add("Made an All-Star team but never won a title", "awards",
@@ -375,7 +414,7 @@ def build_prompts(players: list[Player]) -> list[dict]:
             add(f"Won a title with {fr(tid)}", "titles", members)
         for dec in range(1950, 2030, 10):
             add(f"Won a title in the {dec}s", "titles",
-                [p for p in players if any(a["DESCRIPTION"] == "NBA Champion" and a.get("SEASON") and dec <= int(a["SEASON"][:4]) < dec + 10 for a in p.awards)])
+                [p for p in players if any(a["DESCRIPTION"] == "NBA Champion" and a.get("SEASON") and dec <= int(a["SEASON"][:4]) + 1 < dec + 10 for a in p.awards)])
 
     return prompts
 

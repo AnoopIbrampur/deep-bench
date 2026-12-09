@@ -95,7 +95,7 @@ class BuildTest(unittest.TestCase):
     def test_prompts_membership(self):
         prompts = {p["t"]: {m.pid for m in p["m"]} for p in build.build_prompts(self.players)}
         self.assertEqual(prompts[f"Played for {build.fr(LAL)}"], {1})
-        self.assertEqual(prompts["Was drafted out of Duke"], {1})
+        self.assertEqual(prompts["Went to college at Duke"], {1})
         self.assertEqual(prompts["Averaged 25+ points in a season (40+ games)"], {1})
         self.assertEqual(prompts[f"Won a title with {build.fr(LAL)}"], {1})
         self.assertEqual(prompts["Has a last name starting with “G”"], {1, 2})

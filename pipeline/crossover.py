@@ -89,7 +89,7 @@ def short_label(prompt: dict) -> str:
         name = re.sub(r"\s*\(.*\)$", "", name)
         return name.split()[-1] if not name.endswith("Trail Blazers") else "Trail Blazers"
     if c == "college":
-        return re.sub(r"^Was drafted out of ", "", t)
+        return re.sub(r"^Went to college at ", "", t)
     if c == "era":
         return re.sub(r"^Played in the NBA in the ", "", t)
     m = re.match(r"^Was a first-round pick in the (\d{4}s)$", t)

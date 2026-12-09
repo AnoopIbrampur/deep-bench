@@ -216,7 +216,7 @@ test("reshuffle keeps locked ids in place and always changes the free ones", () 
 
 test("stageLabel shortens labels for the jumbotron", () => {
   assert.equal(stageLabel("Played for the Golden State Warriors"), "Golden State Warriors");
-  assert.equal(stageLabel("Was drafted out of Duke"), "Out of Duke");
+  assert.equal(stageLabel("Went to college at Duke"), "Duke");
   assert.equal(stageLabel("Won a title with the Miami Heat"), "Title: Miami Heat");
   assert.equal(stageLabel("Averaged 25+ points in a season (40+ games)"), "Averaged 25+ points in a season");
   assert.equal(stageLabel("First name “Kevin”"), "First name “Kevin”");

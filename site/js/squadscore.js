@@ -142,7 +142,7 @@ export function stageLabel(label) {
     .replace(/\s*\([^)]*\)/g, "")
     .replace(/^Played for the /, "")
     .replace(/^Won a title with the /, "Title: ")
-    .replace(/^Was drafted out of /, "Out of ")
+    .replace(/^Went to college at /, "")
     .replace(/^Was drafted /, "Drafted ")
     .trim();
 }
