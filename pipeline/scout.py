@@ -24,7 +24,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SCOUT_RAW = RAW / "scout"
 OUT = ROOT / "site" / "data"
 
-POOL = 150
+POOL = None  # None: every current player with full data can be the mystery player
+LAUNCH = date(2026, 12, 9)  # Scouting Report #1, same launch day as Deep Cuts
 DAYS = 730
 PRESEASON = 30
 DAYS_SEED = 11
@@ -97,12 +98,16 @@ def fetch() -> None:
 
 # ---------- pure helpers ----------
 
-def build_days(pool: list[int], n: int = DAYS, seed: int = DAYS_SEED) -> list[int]:
-    """Consecutive seeded shuffles of the pool; a cycle never opens with the id that closed the last."""
+def build_days(pool: list[int], n: int = DAYS, seed: int = DAYS_SEED, pinned: list[int] = ()) -> list[int]:
+    """Consecutive seeded shuffles of the pool; a cycle never opens with the id that closed the last.
+
+    `pinned` days (already played) come first, and the first cycle skips them, so nobody repeats early."""
     rng = random.Random(seed)
-    days: list[int] = []
+    days: list[int] = list(pinned)
+    first = True
     while len(days) < n:
-        cycle = list(pool)
+        cycle = [i for i in pool if not (first and i in set(pinned))]
+        first = False
         rng.shuffle(cycle)
         if days and len(cycle) > 1 and cycle[0] == days[-1]:
             cycle[0], cycle[1] = cycle[1], cycle[0]
@@ -115,18 +120,26 @@ def build_preseason(pool: list[int], days: list[int], n: int = PRESEASON, seed: 
     return random.Random(seed).sample(avail, n)
 
 
-def pick_pool(players: list[list], fame: dict[int, float], size: int = POOL) -> list[int]:
-    """Top `size` fully-specified players by fame (ties by id)."""
+def pick_pool(players: list[list], fame: dict[int, float], size: int | None = POOL) -> list[int]:
+    """Fully-specified players. size=None: all of them, by id (the shuffle does the randomising).
+    A size keeps the top `size` by fame (ties by id)."""
     ok = [p for p in players if p[3] and p[6] and p[4] is not None and p[5] is not None]
+    if size is None:
+        return sorted(p[0] for p in ok)
     ok.sort(key=lambda p: (-fame.get(p[0], 0), p[0]))
     return [p[0] for p in ok[:size]]
 
 
-def make_schedule(players: list[list], fame: dict[int, float], size: int = POOL,
-                  n_days: int = DAYS, n_pre: int = PRESEASON) -> dict:
+def live_days(today: date) -> int:
+    """How many daily puzzles have gone live by `today` (day 1 = LAUNCH)."""
+    return max(0, (today - LAUNCH).days + 1)
+
+
+def make_schedule(players: list[list], fame: dict[int, float], size: int | None = POOL,
+                  n_days: int = DAYS, n_pre: int = PRESEASON, pinned: list[int] = ()) -> dict:
     pool = pick_pool(players, fame, size)
-    days = build_days(pool, n_days)
-    return {"pool": size, "days": days, "preseason": build_preseason(pool, days, n_pre)}
+    days = build_days(pool, n_days, pinned=pinned)
+    return {"pool": len(pool), "days": days, "preseason": build_preseason(pool, days, n_pre)}
 
 
 def compile_players(rosters: list[tuple[str, list[dict]]]) -> list[list]:
@@ -206,20 +219,26 @@ def load_raw(raw: Path = SCOUT_RAW) -> tuple[dict, list[tuple[str, list[dict]]],
 
 
 def build(raw: Path = SCOUT_RAW, out: Path = OUT, fame_path: Path | None = None,
-          season: str | None = None, pool_size: int = POOL) -> None:
+          season: str | None = None, pool_size: int | None = POOL, reschedule: bool = False,
+          today: date | None = None) -> None:
     fame_path = fame_path or (out / "players.json")
     teams, rosters, as_of = load_raw(raw)
     players = compile_players(rosters)
     pfile, sfile = out / "scout-players.json", out / "scout-schedule.json"
     old = json.loads(pfile.read_text())["players"] if pfile.exists() else None
     schedule = json.loads(sfile.read_text()) if sfile.exists() else None
-    players = retain(players, old, schedule)
+    pinned: list[int] = []
+    if reschedule and schedule is not None:
+        # puzzles that already went live stay exactly as played; everything after is redrawn
+        pinned = schedule["days"][:live_days(today or date.today())]
+        schedule = None
+    players = retain(players, old, {"days": pinned, "preseason": []} if pinned else None) if reschedule else retain(players, old, schedule)
     if schedule is None:
         fame = {}
         if fame_path.exists():
             fame = {int(r[4]): r[1] for r in json.loads(fame_path.read_text())}
         rostered = [p for p in players]
-        schedule = make_schedule(rostered, fame, pool_size)
+        schedule = make_schedule(rostered, fame, pool_size, pinned=pinned)
         write_sched = True
     else:
         write_sched = False
@@ -238,4 +257,4 @@ if __name__ == "__main__":
     if cmd in ("fetch", "all"):
         fetch()
     if cmd in ("build", "all"):
-        build()
+        build(reschedule="--reschedule" in sys.argv)

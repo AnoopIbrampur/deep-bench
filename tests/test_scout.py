@@ -178,3 +178,24 @@ class ByteStabilityTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FullPoolTest(unittest.TestCase):
+    def test_pool_none_is_every_complete_player_by_id(self):
+        ps = [[3, "C", "AAA", "G", 75, "1995-01-01", "1"], [1, "A", "AAA", "G", 75, "1995-01-01", "2"],
+              [2, "B", "AAA", "", 75, "1995-01-01", "3"]]  # 2 has no position
+        self.assertEqual(scout.pick_pool(ps, {}, None), [1, 3])
+
+    def test_pinned_days_stay_first_and_skip_the_first_cycle(self):
+        pool = list(range(1, 21))
+        days = scout.build_days(pool, 50, pinned=[7])
+        self.assertEqual(days[0], 7)
+        self.assertNotIn(7, days[1:20])           # first cycle is the other 19
+        self.assertEqual(sorted(days[1:20]), [i for i in pool if i != 7])
+        self.assertEqual(days, scout.build_days(pool, 50, pinned=[7]))
+
+    def test_live_days(self):
+        from datetime import date
+        self.assertEqual(scout.live_days(date(2026, 12, 9)), 1)
+        self.assertEqual(scout.live_days(date(2026, 12, 12)), 4)
+        self.assertEqual(scout.live_days(date(2026, 12, 1)), 0)
