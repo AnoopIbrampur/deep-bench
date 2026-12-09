@@ -16,6 +16,7 @@ const CATS = {
 };
 
 let players, prompts, schedule, index, day, todays;
+let statsAsOf = "";
 
 // The build writes a balanced 2-year schedule; past its end, fall back to a seeded walk.
 function todaysPrompts(d) {
@@ -316,7 +317,7 @@ function renderHow() {
     </section>
     <section class="card">
       <h2>The fine print</h2>
-      <p class="muted">Regular-season stats from stats.nba.com, 1946–47 to today. Franchise prompts count every city and name a team has had.
+      <p class="muted">Regular-season stats from stats.nba.com, 1946–47 onward${statsAsOf ? `, current as of ${statsAsOf}` : ""}. Franchise prompts count every city and name a team has had.
         Season marks need 40+ games. Everyone gets the same puzzle on the same local date.</p>
       <button class="btn" data-go="play">Back to today</button>
     </section>`;
@@ -354,6 +355,7 @@ async function boot() {
       fetch("data/prompts.json").then((r) => r.json()),
       fetch("data/schedule.json").then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ]);
+    fetch("data/meta.json").then((r) => (r.ok ? r.json() : {})).then((m) => { statsAsOf = m.statsAsOf || ""; }).catch(() => {});
     players = p;
     schedule = sch;
     prompts = q.map((x) => ({ ...x, answers: x.a }));
