@@ -4,6 +4,7 @@ import { createStage, spriteSVG, SKIN } from "./jumbotron.js";
 import { localDayNumber, PER_DAY } from "./daily.js";
 import { summarize } from "./stats.js";
 import { scoutStatus, summarizeScout, MAX_GUESSES } from "./scoutcore.js";
+import { crossoverStatus, sanitizeState, summarizeCrossover, SHOTS } from "./crossovercore.js";
 
 const KEY = "deepbench:v1";
 const TICKER = "DEEP BENCH · DAILY BASKETBALL GAMES · NEW PUZZLES AT MIDNIGHT";
@@ -28,6 +29,15 @@ export const GAMES = [
     skin: SKIN[2],
     blurb: "Guess the mystery player in 8 tries. Every guess shows how close you are on team, position, height, age and number.",
   },
+  {
+    id: "crossover",
+    title: "Crossover",
+    live: true,
+    href: "crossover/",
+    jersey: "#f59e0b",
+    skin: SKIN[1],
+    blurb: "A 3×3 grid of teams and feats. Fill each square with a player who fits both; deeper cuts score more.",
+  },
 ];
 
 export function dateTag(date = new Date()) {
@@ -50,6 +60,10 @@ export function cutsMeta(today, streak = 0, perDay = PER_DAY) {
 
 export function scoutMeta(today, streak = 0) {
   return `#${today} · ${MAX_GUESSES} guesses · about 2 min` + (streak > 0 ? ` · streak ${streak}` : "");
+}
+
+export function crossoverMeta(today, streak = 0) {
+  return `#${today} · ${SHOTS} shots · about 4 min` + (streak > 0 ? ` · streak ${streak}` : "");
 }
 
 export function liveCount(games = GAMES) {
@@ -77,6 +91,13 @@ const VIEWS = {
     st: scoutStatus(load(`deepbench:scout:v1:day:${today}`, null)),
     meta: scoutMeta(today, summarizeScout(load("deepbench:scout:v1:history", {}) || {}, today).streak),
   }),
+  crossover: (today) => {
+    const raw = load(`deepbench:crossover:v1:day:${today}`, null);
+    return {
+      st: crossoverStatus(raw ? sanitizeState(raw) : null),
+      meta: crossoverMeta(today, summarizeCrossover(load("deepbench:crossover:v1:history", {}) || {}, today).streak),
+    };
+  },
 };
 
 function cardHTML(g, i, today) {
