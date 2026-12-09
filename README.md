@@ -20,6 +20,7 @@ stats.nba.com ──fetch.py──▶ data/raw/ (one JSON per player, resumable,
              site/data/players.json   name, fame, years
              site/data/prompts.json   prompt text + every valid answer
              site/data/schedule.json  two years of balanced daily puzzles
+             site/data/preseason.json 30 extra puzzles for the archive
                                │
              site/ (static HTML/CSS/JS, no build step) ──▶ GitHub Pages
 ```
@@ -41,6 +42,12 @@ franchises, draft (college, team, pick, undrafted), single-season marks (40+ gam
 totals, awards and titles, and name games. The build drops any prompt with
 fewer than 25 valid answers or too little fame spread. Each day gets two
 franchise prompts, two stat prompts and one each of draft, history and names.
+
+**Archive.** Every past day can be replayed from the Archive (`#d/N`), plus a
+30-puzzle preseason pack (`#p/N`) so the archive wasn't empty at launch. The
+preseason uses the daily rules (no repeated category in a day), and its
+franchise prompts stay clear of the first month of daily puzzles so nothing is
+spoiled. Archive plays are saved, but they never count toward your streak or stats.
 
 **Name matching.** Forgiving, with no autocomplete (it would leak answers):
 accents, punctuation and Jr./III are ignored, small typos are forgiven when the
