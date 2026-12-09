@@ -117,9 +117,9 @@ p { line-height: 1.55; color: var(--ink-2); margin: 0 0 12px; }
 
 /* ---------- intro ---------- */
 .rules { list-style: none; padding: 0; margin: 20px 0 24px; display: grid; gap: 12px; }
-.rules li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; }
+.rules li { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: start; }
 .rules .n {
-  width: 34px; height: 34px; border-radius: 10px; background: var(--pulse-soft); color: var(--pulse);
+  min-width: 34px; height: 34px; padding: 0 6px; border-radius: 10px; background: var(--pulse-soft); color: var(--pulse);
   font-family: var(--mono); font-weight: 600; display: grid; place-items: center; font-size: 14px;
 }
 .rules p { margin: 6px 0 0; }
