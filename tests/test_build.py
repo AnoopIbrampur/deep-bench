@@ -208,6 +208,65 @@ class BuildTest(unittest.TestCase):
         prompts = [{"t": str(i), "c": c} for i, c in enumerate(["team", "draft", "career", "era", "name", "team", "season"] * 3)]
         self.assertEqual(build.make_schedule(prompts, 5), build.make_schedule(prompts, 5))
 
+    def test_exclude_is_never_drawn(self):
+        cats = ["team"] * 40 + ["team-era"] * 20 + ["college"] * 20 + ["season"] * 20 + ["awards"] * 20 + ["name"] * 20
+        prompts = [{"t": str(i), "c": c} for i, c in enumerate(cats)]
+        banned = set(range(0, 140, 2))
+        sched = build.make_schedule(prompts, days=40, exclude=banned)
+        self.assertTrue(banned.isdisjoint({i for d in sched for i in d}))
+        # excluded prompts are also kept out of the fallback branch (a group with nothing left)
+        tiny = [{"t": str(i), "c": c} for i, c in enumerate(["team"] * 14 + ["name"] * 2)]
+        sched = build.make_schedule(tiny, days=10, exclude={14})
+        self.assertNotIn(14, {i for d in sched for i in d})
+        with self.assertRaises(ValueError):
+            build.make_schedule(tiny, days=1, exclude=set(range(14)))
+
+    def test_exclude_default_is_byte_identical(self):
+        cats = ["team", "team-era", "college", "season", "awards", "name"] * 12
+        prompts = [{"t": str(i), "c": c} for i, c in enumerate(cats)]
+        self.assertEqual(build.make_schedule(prompts, 30), build.make_schedule(prompts, 30, exclude=None))
+        self.assertEqual(build.make_schedule(prompts, 30), build.make_schedule(prompts, 30, exclude=set()))
+
+    def _deck_prompts(self):
+        mix = {"team": 30, "team-era": 30, "two-teams": 30, "team-season": 30, "draft-team": 30,
+               "college": 40, "draft": 40, "season": 70, "career": 70, "awards": 70, "era": 70, "name": 70}
+        cats = [c for c, n in mix.items() for _ in range(n)]
+        return [{"t": str(i), "c": c} for i, c in enumerate(cats)]
+
+    def test_preseason_shape_distinct_and_clear_of_schedule(self):
+        prompts = self._deck_prompts()
+        sched = build.make_schedule(prompts)
+        pre = build.make_preseason(prompts, sched)
+        self.assertEqual(len(pre), 30)
+        self.assertTrue(all(len(d) == 7 and len(set(d)) == 7 for d in pre))
+        for d in pre:
+            cats = [prompts[i]["c"] for i in d]
+            self.assertEqual(len(cats), len(set(cats)), cats)
+        # every group here is big enough, so the whole pack stays clear of days 1-30
+        first_month = {i for d in sched[:30] for i in d}
+        self.assertTrue(first_month.isdisjoint({i for d in pre for i in d}))
+        self.assertEqual(pre, build.make_preseason(prompts, sched))
+
+    def test_preseason_small_groups_may_reuse_first_month(self):
+        # 'awards' (history) has too few prompts to stay clear of days 1-30, so it deals
+        # normally instead of forcing same-category days; big groups still stay clear.
+        mix = {"team": 60, "team-era": 60, "college": 40, "draft": 40, "season": 40, "career": 40,
+               "awards": 12, "name": 70}
+        prompts = [{"t": str(i), "c": c} for i, c in enumerate(c for c, n in mix.items() for _ in range(n))]
+        sched = build.make_schedule(prompts)
+        pre = build.make_preseason(prompts, sched)
+        first_month = {i for d in sched[:30] for i in d}
+        team = [i for d in pre for i in d if build.GROUPS[prompts[i]["c"]] == "team"]
+        self.assertTrue(first_month.isdisjoint(team))
+        for d in pre:
+            self.assertEqual(len({prompts[i]["c"] for i in d}), 7)
+
+    def test_preseason_does_not_change_schedule(self):
+        prompts = self._deck_prompts()
+        before = build.make_schedule(prompts)
+        build.make_preseason(prompts, before)
+        self.assertEqual(before, build.make_schedule(prompts))
+
 
 if __name__ == "__main__":
     unittest.main()

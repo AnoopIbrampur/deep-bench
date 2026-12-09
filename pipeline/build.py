@@ -1,7 +1,8 @@
-"""Compile the raw stats.nba.com cache into the two static files the site loads.
+"""Compile the raw stats.nba.com cache into the static files the site loads.
 
   site/data/players.json  [[name, fame, fromYear, toYear, personId], ...]  (index = player key)
   site/data/prompts.json  [{"t": text, "c": category, "a": [player keys]}, ...]
+  (plus schedule.json and preseason.json: lists of days, each 7 prompt indices)
 
 Every prompt is a predicate computed only from fetched data, so every valid
 answer is checkable. Prompts with too few answers or no fame spread are dropped.
@@ -410,17 +411,21 @@ GROUPS = {
 DAY_SLOTS = ["team", "origin", "stats", "history", "team", "stats", "name"]
 
 
-def make_schedule(prompts: list[dict], days: int = 730, seed: int = 9) -> list[list[int]]:
+def make_schedule(prompts: list[dict], days: int = 730, seed: int = 9,
+                  exclude: set[int] | None = None) -> list[list[int]]:
     """Balanced daily schedule. Each group is dealt from its own shuffled deck,
     reshuffled when exhausted, so a prompt never repeats until its group runs out.
-    A day also avoids repeating a category when the decks allow it."""
+    A day also avoids repeating a category when the decks allow it.
+    Prompts in `exclude` are never drawn (decks and the fallback both skip them)."""
     import random
 
+    skip = exclude or set()
     rnd = random.Random(seed)
     decks: dict[str, list[int]] = defaultdict(list)
     for i, pr in enumerate(prompts):
-        decks[GROUPS[pr["c"]]].append(i)
-    fallback = list(range(len(prompts)))
+        if i not in skip:
+            decks[GROUPS[pr["c"]]].append(i)
+    fallback = [i for i in range(len(prompts)) if i not in skip]
     queues: dict[str, list[int]] = {g: [] for g in decks}
 
     def draw(group: str, taken: set[int], used: set[str]) -> int:
@@ -438,6 +443,8 @@ def make_schedule(prompts: list[dict], days: int = 730, seed: int = 9) -> list[l
             if idx not in taken:
                 return q.pop(k)
         choices = [i for i in fallback if i not in taken]
+        if not choices:
+            raise ValueError("not enough prompts left after exclusions")
         return rnd.choice(choices)
 
     schedule = []
@@ -453,6 +460,34 @@ def make_schedule(prompts: list[dict], days: int = 730, seed: int = 9) -> list[l
         rnd.shuffle(day)
         schedule.append(day)
     return schedule
+
+
+PRESEASON_DAYS = 30
+PRESEASON_SEED = 2026
+
+
+def make_preseason(prompts: list[dict], schedule: list[list[int]]) -> list[list[int]]:
+    """30 extra puzzles for the archive, dealt by the same rules as the daily schedule
+    (no repeated category within a day; a group's prompts don't repeat until it runs out).
+
+    To avoid spoiling the first month of real puzzles, a group skips every prompt it
+    has in schedule days 1-30, but only when it still has enough prompts left to fill
+    the preseason. Small groups (career/season marks, awards) cycle every few weeks in
+    the real schedule anyway, so holding them back would spoil nothing and would only
+    force same-category days."""
+    from collections import Counter
+
+    first_month = {i for day in schedule[:PRESEASON_DAYS] for i in day}
+    size = Counter(GROUPS[p["c"]] for p in prompts)
+    need = Counter(DAY_SLOTS)
+    held = Counter(GROUPS[prompts[i]["c"]] for i in first_month)
+    clear = {g for g in size if size[g] - held[g] >= need[g] * PRESEASON_DAYS}
+    exclude = {i for i in first_month if GROUPS[prompts[i]["c"]] in clear}
+    return make_schedule(prompts, days=PRESEASON_DAYS, seed=PRESEASON_SEED, exclude=exclude)
+
+
+def write_preseason(out: Path, prompts: list[dict], schedule: list[list[int]]) -> None:
+    (out / "preseason.json").write_text(json.dumps(make_preseason(prompts, schedule), separators=(",", ":")))
 
 
 def player_rows(players: list[Player]) -> list[list]:
@@ -517,7 +552,9 @@ def run_refresh(out: Path) -> int:
     rows, prompts = refresh(players, old_players, old_prompts)
     paths["players"].write_text(json.dumps(rows, separators=(",", ":"), ensure_ascii=False))
     paths["prompts"].write_text(json.dumps(prompts, separators=(",", ":"), ensure_ascii=False))
-    # schedule.json is deliberately left untouched
+    # schedule.json and preseason.json are deliberately left untouched (preseason only created if missing)
+    if not (out / "preseason.json").exists():
+        write_preseason(out, prompts, json.loads(paths["schedule"].read_text()))
     write_meta(out)
     fame_changed = sum(1 for o, n in zip(old_players, rows) if o[1] != n[1])
     answers_changed = sum(1 for o, n in zip(old_prompts, prompts) if len(o["a"]) != len(n["a"]))
@@ -548,7 +585,9 @@ def main() -> int:
     (out / "prompts.json").write_text(json.dumps(
         [{"t": pr["t"], "c": pr["c"], "a": sorted(key[p.pid] for p in pr["m"])} for pr in prompts],
         separators=(",", ":"), ensure_ascii=False))
-    (out / "schedule.json").write_text(json.dumps(make_schedule(prompts), separators=(",", ":")))
+    schedule = make_schedule(prompts)
+    (out / "schedule.json").write_text(json.dumps(schedule, separators=(",", ":")))
+    write_preseason(out, prompts, schedule)
     write_meta(out)
     cats = Counter(pr["c"] for pr in prompts)
     awards = sum(p.has_awards for p in players)
