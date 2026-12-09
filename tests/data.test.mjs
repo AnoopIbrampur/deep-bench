@@ -122,3 +122,48 @@ test("squads-schedule.json is well formed", { skip: !hasSquads && "no squads dat
     for (const id of all) assert.ok(ids.has(id), `player id ${id} not in players.json`);
   }
 });
+
+const hasPerfect = existsSync(new URL("perfect-pool.json", dir)) && existsSync(new URL("perfect-schedule.json", dir));
+
+test("perfect-pool.json is well formed", { skip: !hasPerfect && "no perfect data" }, async () => {
+  const { ROW } = await import("../site/js/perfectcore.js");
+  const pool = read("perfect-pool.json");
+  assert.ok(pool.model.cats.length === 5);
+  for (const r of pool.rows) {
+    assert.equal(r.length, 12);
+    assert.ok(Array.isArray(r[ROW.z]) && r[ROW.z].length === 5);
+    assert.ok(["G", "F", "C", "GF", "FC"].includes(r[ROW.pos]), `position ${r[ROW.pos]}`);
+  }
+  for (const [key, s] of Object.entries(pool.spins)) {
+    assert.ok(s.rows.length >= 1, key);
+    for (const i of s.rows) assert.ok(Number.isInteger(i) && i >= 0 && i < pool.rows.length, `${key} row ${i}`);
+  }
+});
+
+test("perfect-schedule.json: spins are known, ten distinct teams a day, and each day's best five really goes 82-0", { skip: !hasPerfect && "no perfect data" }, async () => {
+  const { ROW, ROUNDS, blocked, record, assign, findRow, pool } = await import("../site/js/perfectcore.js");
+  const data = read("perfect-pool.json");
+  const sched = read("perfect-schedule.json");
+  assert.equal(sched.days.length, 730);
+  assert.equal(sched.preseason.length, 30);
+  for (const d of [...sched.days, ...sched.preseason]) {
+    assert.equal(d.s.length, 5);
+    assert.equal(d.t.length, 5);
+    for (const k of [...d.s, ...d.t]) assert.ok(data.spins[k], `unknown spin ${k}`);
+    assert.equal(new Set([...d.s, ...d.t].map((k) => k.split("-")[0])).size, 10, "ten distinct teams");
+    assert.equal(d.b.length, ROUNDS);
+    const rows = d.b.map((b) => findRow(data, b));
+    rows.forEach((r, i) => assert.ok(r, `best row ${d.b[i]} not found`));
+    const lineup = [];
+    for (const r of rows) {
+      assert.equal(blocked(lineup, r), null, "best five fit together");
+      lineup.push(r);
+    }
+    assert.ok(assign(rows.map((r) => r[ROW.pos])));
+    assert.equal(record(rows, data.model), 82);
+    assert.equal(d.w, 82);
+    // each best player comes from one of the day's spins
+    const all = [...d.s, ...d.t].flatMap((k) => pool(data, k));
+    for (const r of rows) assert.ok(all.includes(r), `${r[ROW.name]} is in none of the day's spins`);
+  }
+});
