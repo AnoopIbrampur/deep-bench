@@ -8,7 +8,7 @@ const S = 4;
 export const REEL_MS = 900;
 const POINTS_MS = 600;
 const FONT = '"Geist Mono", ui-monospace, Menlo, monospace';
-const SKIN = ["#f1c27d", "#8d5524", "#c68642", "#e0ac69"];
+export const SKIN = ["#f1c27d", "#8d5524", "#c68642", "#e0ac69"];
 const SHIRTS = ["#3b6cf6", "#06b6d4", "#e6edf5", "#5b84ff"]; // site tokens: blues, cyan, white
 const CONFETTI = ["#5eead4", "#3b6cf6", "#fbbf24", "#ffffff"];
 const AMBER = "#fbbf24";
@@ -27,6 +27,23 @@ export function reelNames(answerIds, fameOf, nameOf, n = 10) {
 export function waveAmp(points) {
   const p = Math.min(100, Math.max(0, Number(points) || 0));
   return 2 + Math.round((p / 100) * 5);
+}
+
+const COLOR_RE = /^#[0-9a-fA-F]{3,8}$/;
+
+// A standing player as an inline SVG string (frame 0 of the floor-concepts sprite, offset by 2,1).
+// Colors are validated so nothing unescaped can reach markup.
+export function spriteSVG(jersey, skin) {
+  const j = COLOR_RE.test(jersey) ? jersey : "#475569";
+  const s = COLOR_RE.test(skin) ? skin : "#e0ac69";
+  const r = (x, y, w, h, f) => `<rect x="${x + 2}" y="${y + 1}" width="${w}" height="${h}" fill="${f}"/>`;
+  const body = [
+    r(2, 0, 4, 1, "#2b1a10"), r(2, 1, 4, 3, s), r(3, 2, 1, 1, "#111"), r(5, 2, 1, 1, "#111"),
+    r(1, 4, 6, 4, j), r(3, 4, 2, 1, "#ffffff55"), r(0, 5, 1, 3, s), r(7, 5, 1, 3, s),
+    r(1, 8, 6, 2, "#e6edf5"),
+    r(1, 10, 2, 1, s), r(5, 10, 2, 2, s), r(1, 11, 2, 1, "#fff"), r(5, 12, 2, 1, "#fff"),
+  ].join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 14" width="30" height="35" shape-rendering="crispEdges" aria-hidden="true" focusable="false">${body}</svg>`;
 }
 
 function px(c, x, y, w, h, col) {

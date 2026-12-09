@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { reelNames, waveAmp } from "../site/js/jumbotron.js";
+import { reelNames, waveAmp, spriteSVG } from "../site/js/jumbotron.js";
 
 const fame = { 1: 0.2, 2: 0.9, 3: 0.5, 4: 0.7 };
 const names = { 1: "Don Eliason", 2: "Larry Bird", 3: "Brian Scalabrine", 4: "Paul Pierce" };
@@ -38,4 +38,20 @@ test("waveAmp stays in 2..7 and rises with points", () => {
     assert.ok(a >= prev);
     prev = a;
   }
+});
+
+test("spriteSVG returns an svg containing the jersey color and right viewBox", () => {
+  const s = spriteSVG("#34d399", "#8d5524");
+  assert.ok(s.startsWith("<svg"));
+  assert.ok(s.includes('fill="#34d399"'));
+  assert.ok(s.includes('fill="#8d5524"'));
+  assert.ok(s.includes('viewBox="0 0 12 14"'));
+  assert.ok(s.includes('width="30"') && s.includes('height="35"'));
+});
+
+test("spriteSVG falls back on invalid colors", () => {
+  const s = spriteSVG('red" onload="x', "<script>");
+  assert.ok(s.includes('fill="#475569"'));
+  assert.ok(s.includes('fill="#e0ac69"'));
+  assert.ok(!s.includes("onload") && !s.includes("<script"));
 });
