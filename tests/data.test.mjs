@@ -39,3 +39,38 @@ test("preseason.json is consistent", { skip: !has && "no built data" }, () => {
     assert.equal(new Set(day.map((i) => prompts[i].c)).size, 7, "a preseason day repeats a category");
   }
 });
+
+const hasScout = existsSync(new URL("scout-players.json", dir)) && existsSync(new URL("scout-schedule.json", dir));
+
+test("scout-players.json is well formed", { skip: !hasScout && "no scout data" }, () => {
+  const { teams, players } = read("scout-players.json");
+  const abbrs = Object.keys(teams);
+  assert.equal(abbrs.length, 30);
+  for (const [abbr, t] of Object.entries(teams)) {
+    assert.equal(t.length, 3, abbr);
+    assert.equal(typeof t[0], "string");
+    assert.ok(t[1] === "East" || t[1] === "West", `${abbr} conference ${t[1]}`);
+    assert.equal(typeof t[2], "string");
+  }
+  for (const p of players) {
+    assert.equal(p.length, 7);
+    const [id, name, team, pos, inches, birth, num] = p;
+    assert.equal(typeof id, "number");
+    assert.equal(typeof name, "string");
+    assert.ok(abbrs.includes(team), `${name} team ${team}`);
+    assert.equal(typeof pos, "string");
+    assert.ok(inches === null || typeof inches === "number", `${name} height`);
+    assert.ok(birth === null || typeof birth === "string", `${name} birth`);
+    assert.equal(typeof num, "string");
+  }
+});
+
+test("scout-schedule.json is consistent", { skip: !hasScout && "no scout data" }, () => {
+  const { players } = read("scout-players.json");
+  const sched = read("scout-schedule.json");
+  assert.equal(sched.days.length, 730);
+  assert.equal(sched.preseason.length, 30);
+  const ids = new Set(players.map((p) => p[0]));
+  assert.equal(ids.size, players.length, "duplicate player ids");
+  for (const id of [...sched.days, ...sched.preseason]) assert.ok(ids.has(id), `schedule id ${id} not in players`);
+});
