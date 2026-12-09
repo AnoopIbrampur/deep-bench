@@ -3,6 +3,9 @@
 # stats.nba.com doesn't answer requests from GitHub's cloud runners, so the
 # refresh runs locally. Puzzles stay fixed: only answers and fame change.
 set -euo pipefail
+# launchd starts with a bare PATH; add Homebrew so node/npm resolve.
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+echo "== $(date) =="
 cd "$(dirname "$0")/.."
 git pull -q --rebase
 .venv/bin/python pipeline/fetch.py refresh
