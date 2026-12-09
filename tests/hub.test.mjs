@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cutsStatus, cutsMeta, dateTag, clockLine, liveCount, GAMES } from "../site/js/hub.js";
+import { cutsStatus, cutsMeta, scoutMeta, dateTag, clockLine, liveCount, GAMES } from "../site/js/hub.js";
 
 test("cutsStatus: no state is New today / Play", () => {
   assert.deepEqual(cutsStatus(null, 7), { pill: "New today", button: "Play" });
@@ -26,4 +26,18 @@ test("dateTag and clockLine", () => {
   assert.equal(clockLine(1), "TONIGHT · 1 GAME");
   assert.equal(clockLine(2), "TONIGHT · 2 GAMES");
   assert.equal(liveCount(), GAMES.filter((g) => g.live).length);
+});
+
+test("scoutMeta appends the streak only when positive", () => {
+  assert.equal(scoutMeta(5, 0), "#5 · 8 guesses · about 2 min");
+  assert.equal(scoutMeta(5, 2), "#5 · 8 guesses · about 2 min · streak 2");
+});
+
+test("Scouting Report is live and linked", () => {
+  const g = GAMES.find((x) => x.id === "scouting");
+  assert.equal(g.live, true);
+  assert.equal(g.href, "scout/");
+  assert.equal(g.jersey, "#34d399");
+  assert.equal(liveCount(), 2);
+  assert.equal(clockLine(liveCount()), "TONIGHT · 2 GAMES");
 });

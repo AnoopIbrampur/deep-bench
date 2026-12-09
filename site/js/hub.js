@@ -3,6 +3,7 @@
 import { createStage, spriteSVG, SKIN } from "./jumbotron.js";
 import { localDayNumber, PER_DAY } from "./daily.js";
 import { summarize } from "./stats.js";
+import { scoutStatus, summarizeScout, MAX_GUESSES } from "./scoutcore.js";
 
 const KEY = "deepbench:v1";
 const TICKER = "DEEP BENCH · DAILY BASKETBALL GAMES · NEW PUZZLES AT MIDNIGHT";
@@ -21,8 +22,9 @@ export const GAMES = [
   {
     id: "scouting",
     title: "Scouting Report",
-    live: false,
-    jersey: "#475569",
+    live: true,
+    href: "scout/",
+    jersey: "#34d399",
     skin: SKIN[2],
     blurb: "Guess the mystery player in 8 tries. Every guess shows how close you are on team, position, height, age and number.",
   },
@@ -46,6 +48,10 @@ export function cutsMeta(today, streak = 0, perDay = PER_DAY) {
   return `#${today} · ${perDay} prompts · about 3 min` + (streak > 0 ? ` · streak ${streak}` : "");
 }
 
+export function scoutMeta(today, streak = 0) {
+  return `#${today} · ${MAX_GUESSES} guesses · about 2 min` + (streak > 0 ? ` · streak ${streak}` : "");
+}
+
 export function liveCount(games = GAMES) {
   return games.filter((g) => g.live).length;
 }
@@ -56,9 +62,22 @@ export function clockLine(count) {
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+// `k` is the full localStorage key.
 function load(k, fallback) {
-  try { return JSON.parse(localStorage.getItem(`${KEY}:${k}`)) ?? fallback; } catch { return fallback; }
+  try { return JSON.parse(localStorage.getItem(k)) ?? fallback; } catch { return fallback; }
 }
+
+// Each live game supplies its own status pill and meta line.
+const VIEWS = {
+  cuts: (today) => ({
+    st: cutsStatus(load(`${KEY}:day:${today}`, null)),
+    meta: cutsMeta(today, summarize(load(`${KEY}:history`, {}) || {}, today).streak),
+  }),
+  scouting: (today) => ({
+    st: scoutStatus(load(`deepbench:scout:v1:day:${today}`, null)),
+    meta: scoutMeta(today, summarizeScout(load("deepbench:scout:v1:history", {}) || {}, today).streak),
+  }),
+};
 
 function cardHTML(g, i, today) {
   const style = `style="animation-delay:${i * 60}ms"`;
@@ -68,11 +87,10 @@ function cardHTML(g, i, today) {
       <div class="game-body"><h2>${esc(g.title)}</h2><p>${esc(g.blurb)}</p></div>
       <div class="game-side"><span class="status-pill">Coming soon</span></div></li>`;
   }
-  const st = cutsStatus(load(`day:${today}`, null));
-  const streak = summarize(load("history", {}) || {}, today).streak;
+  const { st, meta } = VIEWS[g.id](today);
   return `<li class="game-li" ${style}><a class="game-card" href="${esc(g.href)}">${icon}
     <div class="game-body"><h2>${esc(g.title)}</h2><p>${esc(g.blurb)}</p>
-      <div class="game-meta">${esc(cutsMeta(today, streak))}</div></div>
+      <div class="game-meta">${esc(meta)}</div></div>
     <div class="game-side"><span class="status-pill${st.button === "Play" ? " fresh" : ""}">${esc(st.pill)}</span>
       <span class="btn">${esc(st.button)}</span></div></a></li>`;
 }
