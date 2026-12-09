@@ -1,11 +1,20 @@
 # Deep Bench
 
-**Daily basketball trivia where the obscure right answer wins.**
-Play: **https://anoopibrampur.github.io/deep-bench/**
+**Daily basketball games.** Play: **https://anoopibrampur.github.io/deep-bench/**
 
-Seven prompts, a 24-second shot clock on each. Name an NBA player who fits.
+Pick a game from the hub. Everyone gets the same puzzles on the same local date,
+new ones drop at local midnight, and every game has an archive of past days.
+
+- **[Deep Cuts](https://anoopibrampur.github.io/deep-bench/cuts/)**: seven prompts, a
+  24-second shot clock on each. Name an NBA player who fits; the more obscure, the more points.
+- **[Scouting Report](https://anoopibrampur.github.io/deep-bench/scout/)**: guess the
+  mystery current NBA player in 8 tries. Each guess shows how close you are on team,
+  conference, division, position, height, age and number.
+
+## Deep Cuts
+
 The most famous player who fits scores **1**, the most obscure scores **100**,
-and a wrong answer scores **0**. Everyone gets the same puzzle on the same local date.
+and a wrong answer scores **0**.
 
 > *Played for the Boston Celtics* → Larry Bird is worth 1 point, Brian Scalabrine
 > about 46, and Don Eliason (one season, 1946–47) 100.
@@ -14,15 +23,20 @@ and a wrong answer scores **0**. Everyone gets the same puzzle on the same local
 
 ```
 stats.nba.com ──fetch.py──▶ data/raw/ (one JSON per player, resumable, committed)
+     │                         │
+     │                     build.py
+     │                         │
+     │       site/data/players.json         name, fame, years
+     │       site/data/prompts.json         prompt text + every valid answer
+     │       site/data/schedule.json        two years of balanced daily puzzles
+     │       site/data/preseason.json       30 extra puzzles for the archive
+     │
+     └──scout.py──▶ data/raw/scout/ (30 rosters + standings, committed)
+                    site/data/scout-players.json   current players: team, position, height, birth date, number
+                    site/data/scout-schedule.json  two years of mystery players + 30 preseason
                                │
-                           build.py
-                               │
-             site/data/players.json   name, fame, years
-             site/data/prompts.json   prompt text + every valid answer
-             site/data/schedule.json  two years of balanced daily puzzles
-             site/data/preseason.json 30 extra puzzles for the archive
-                               │
-             site/ (static HTML/CSS/JS, no build step) ──▶ GitHub Pages
+  site/ (static HTML/CSS/JS, no build step) ──▶ GitHub Pages
+  index.html = hub · cuts/ = Deep Cuts · scout/ = Scouting Report
 ```
 
 **Fame score.** Every player gets a percentile blend of career games (25%),
@@ -55,12 +69,30 @@ closest name is unambiguous, and a last name alone works only if one NBA player
 ever had it. Names are matched against *all* players, so a common surname
 can't sneak through.
 
+## Scouting Report
+
+**Rosters.** Team rosters and standings from stats.nba.com give every current
+player's team, conference, division, position, height, birth date and jersey number
+(525 players on 2026-12-09). Any of them can be guessed, with suggestions as you type.
+
+**The mystery player** is drawn from the 150 best-known current players, ranked by
+the same fame score Deep Cuts uses, in a fixed two-year schedule that uses the
+whole pool before repeating. A 30-player preseason pack fills the archive at launch.
+
+**Clues.** Team, conference and division either match or don't. Position is close
+when it shares a letter (G, F, C). Height, age and number are close within 2, with
+an arrow pointing toward the mystery player's value. Age is worked out on the
+puzzle's date, so archive puzzles stay the same. The nightly refresh updates
+rosters, so trades show up the next day; a scheduled mystery player who leaves the
+league keeps his last team.
+
 ## Run it
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python pipeline/fetch.py all      # slow: ~10k throttled calls, resumable
 .venv/bin/python pipeline/build.py
+.venv/bin/python pipeline/scout.py          # Scouting Report: ~31 calls (rosters + standings)
 python3 -m http.server -d site 8000
 ```
 
@@ -86,7 +118,7 @@ Full build from stats.nba.com on 2026-12-09 (regular season, 1946–47 to 2026�
   franchise relocations; titles by franchise). All matched.
 
 **Staying current.** `scripts/refresh-local.sh` re-fetches every active player
-(~520), recomputes fame and answer lists, runs the tests, and commits and pushes,
+(~520) and all 30 rosters, recomputes fame and answer lists, runs the tests, and commits and pushes,
 which redeploys the site. It never adds, drops or reorders prompts, so a day's puzzle can't
 change under you. It runs locally because stats.nba.com times out when called from
 GitHub-hosted runners (tested 2026-12-09). The `refresh.yml` workflow is kept as a
@@ -107,6 +139,7 @@ To stop it: `launchctl bootout gui/$(id -u)/com.deepbench.refresh`.
 
 Player data from stats.nba.com via [nba_api](https://github.com/swar/nba_api).
 Not affiliated with the NBA. The mechanic, where rarer correct answers score
-more, is a classic trivia idea. This is an original game built around it.
+more, is a classic trivia idea, and Scouting Report uses the familiar guess-the-player
+format. Both are original games built around those ideas.
 
 MIT licensed.
