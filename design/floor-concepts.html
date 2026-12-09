@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep Bench · floor concepts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--canvas:#07111c;--surface:#0e1b2a;--surface2:#13243a;--ink:#e6edf5;--muted:#8496a9;--line:#1f3550;--g1:#3b6cf6;--g2:#06b6d4;--pulse:#5b84ff;--ease:cubic-bezier(.2,.8,.2,1);--rise:cubic-bezier(.2,.9,.3,1)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.5 Geist,system-ui,sans-serif;padding:40px 20px 80px}
+.wrap{max-width:980px;margin:0 auto}
+h1{font-size:28px;font-weight:600;margin:0 0 6px;letter-spacing:-.01em}
+.lede{color:var(--muted);margin:0 0 40px;max-width:720px}
+.concept{margin:0 0 64px}
+.chead{display:flex;align-items:baseline;gap:12px;margin:0 0 6px}
+.chead .tag{font:500 12px "Geist Mono",monospace;color:var(--g2);border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+.chead h2{font-size:20px;font-weight:600;margin:0}
+.cdesc{color:var(--muted);margin:0 0 16px;max-width:760px}
+.frame{background:#0a1522;border:1px solid var(--line);border-radius:22px;padding:14px}
+.arena{position:relative;border-radius:14px;overflow:hidden;border:2px solid #22384f;background:#0d1d30}
+.arena canvas{display:block;width:100%;image-rendering:pixelated}
+.badge{position:absolute;top:10px;left:10px;font:500 13px "Geist Mono",monospace;color:#cfe3f7;border:1.5px solid #4a6580;border-radius:6px;padding:1px 8px;background:#0d1d30cc}
+.clock{position:absolute;top:10px;left:104px;font:500 13px "Geist Mono",monospace;color:#cfe3f7;background:#0d1d30cc;border:1.5px solid #4a6580;border-radius:6px;padding:1px 10px}
+.card{position:absolute;top:10px;right:10px;width:300px;background:#fff;color:#0b1b2b;border-radius:16px;padding:12px 14px 14px;box-shadow:0 18px 40px -16px #000a;opacity:0;transform:translateY(-6px) scale(.98);transition:opacity .24s var(--ease),transform .24s var(--ease)}
+.card.in{opacity:1;transform:none}
+.card .hd{font:500 12px "Geist Mono",monospace;display:flex;align-items:center;gap:8px;color:#0b1b2b;border-bottom:1px solid #e3e9f0;padding-bottom:8px;margin-bottom:10px}
+.card .hd .dot{width:7px;height:7px;border-radius:50%;background:#9fb0c2;position:relative}
+.card .hd .dot.live{background:var(--g2)}
+.card .hd .dot.live:after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--g2);animation:pulse 1.8s var(--ease) infinite}
+.card .hd .n{margin-left:auto;background:var(--g1);color:#fff;border-radius:999px;font-size:11px;padding:0 7px}
+.card .k{font:500 12px "Geist Mono",monospace;color:#5d7186;margin:0 0 2px}
+.card .v{margin:0;font-size:14px;line-height:1.45}
+.card .v b{font-weight:600}
+.card .v .miss{color:#c2410c}
+.list{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.row{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;min-height:60px;opacity:0;transform:translateY(8px);transition:opacity .42s var(--rise),transform .42s var(--rise),border-color .24s}
+.row.in{opacity:1;transform:none}
+.row.hot{border-color:var(--pulse);box-shadow:inset 3px 0 0 var(--g2)}
+.row canvas{width:36px;height:36px;image-rendering:pixelated;flex:none}
+.row .who{flex:1;min-width:0}
+.row .nm{font-weight:600;font-size:15px;display:flex;gap:8px;align-items:center}
+.row .chip{font:500 11px "Geist Mono",monospace;color:#9fb6cc;border:1px solid #2c4560;border-radius:5px;padding:0 6px}
+.row .st{font-size:13px;color:var(--muted)}
+.row .st.good{color:var(--g2)}
+.row .st.bad{color:#fb923c}
+.row .pts{font:500 16px "Geist Mono",monospace}
+.input{display:flex;gap:10px;margin-top:14px}
+.input .field{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px;color:var(--muted);position:relative;overflow:hidden}
+.input .field .typed{color:var(--ink)}
+.input .field .caret{display:inline-block;width:2px;height:18px;background:var(--g2);vertical-align:-3px;margin-left:1px;animation:blink 1s steps(1) infinite}
+.input .btn{position:relative;overflow:hidden;border:0;border-radius:12px;padding:0 22px;font:600 15px Geist,sans-serif;color:#fff;background:linear-gradient(135deg,var(--g1),var(--g2));box-shadow:inset 0 1px #ffffff59,0 10px 24px -10px #0891b2bf;transition:transform .16s var(--ease)}
+.input .btn:before{content:"";position:absolute;top:-40%;bottom:-40%;left:-60%;width:40%;background:linear-gradient(100deg,#fff0,#ffffff73,#fff0);transform:skew(-18deg);transition:left .7s var(--ease)}
+.input .btn.flash:before{left:130%}
+.input .btn.press{transform:scale(.97)}
+.replay{margin-top:10px;background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:4px 12px;font:500 12px "Geist Mono",monospace;cursor:pointer}
+.replay:hover{color:var(--ink);border-color:#35506e}
+.rail{position:relative;margin-top:12px;height:72px;border-radius:14px;background:var(--surface);border:1px solid var(--line);overflow:hidden}
+.rail:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(var(--g1),var(--g2));transition:background .24s}
+.rail.miss:before{background:#fb923c}
+.rail .slot{position:absolute;inset:0;display:flex;align-items:center;gap:14px;padding:0 18px 0 20px;transition:opacity .24s var(--ease),transform .24s var(--ease)}
+.rail .slot.pre{opacity:0;transform:translateY(10px)}
+.rail .slot.out{opacity:0;transform:translateY(-8px);transition-duration:.16s}
+.rail .vchip{flex:none;font:500 12px "Geist Mono",monospace;border-radius:6px;padding:3px 8px;color:#9fb6cc;border:1px solid #2c4560}
+.rail .vchip.good{color:#22d3ee;background:#06b6d41a;border-color:#06b6d440}
+.rail .vchip.deep{color:#0b1b2b;background:linear-gradient(135deg,#5b84ff,#22d3ee);border-color:transparent}
+.rail .vchip.miss{color:#fb923c;background:#fb923c14;border-color:#fb923c40}
+.rail .main{flex:1;min-width:0}
+.rail .t{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rail .t .yrs{font:500 12px "Geist Mono",monospace;color:var(--muted);margin-left:6px}
+.rail .s{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rail .p{flex:none;text-align:right;font:500 24px "Geist Mono",monospace;line-height:1}
+.rail .p small{display:block;font:500 11px "Geist Mono",monospace;color:var(--muted);margin-top:4px}
+.rail .meter{position:absolute;left:0;right:0;bottom:0;height:3px;background:#13243a}
+.rail .meter i{position:absolute;inset:0;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,var(--g1),var(--g2));transition:transform .7s var(--ease)}
+.rail.miss .meter i{background:#fb923c}
+@media (max-width:720px){.rail .s{white-space:normal;font-size:12px;line-height:1.3}.rail{height:84px}}
+@media (prefers-reduced-motion:reduce){.rail .slot,.rail .meter i{transition:none}}
+@keyframes pulse{0%{opacity:.5;transform:scale(1)}100%{opacity:0;transform:scale(2.6)}}
+@keyframes blink{50%{opacity:0}}
+@media (max-width:720px){.list{grid-template-columns:1fr}.card{width:220px}.card .v{font-size:12px}}
+@media (prefers-reduced-motion:reduce){.row,.card{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Deep Bench · answer-screen concepts</h1>
+  <p class="lede">Three takes on Fish Market's floor, using the same pieces: a pixel arena in a rounded panel, white tags on stems, mono labels, a white event card in the corner, and status rows underneath. Each one plays a scripted turn on <b>"Played for the Boston Celtics"</b>: Larry Bird (common), Brian Scalabrine (mid), Don Eliason (one season in 1946–47), then a miss. Scores are the real ones from today's data.</p>
+
+  <section class="concept" id="c1">
+    <div class="chead"><span class="tag">A</span><h2>Walk-on</h2></div>
+    <p class="cdesc">Closest to Fish Market. Each answer's player jogs out of the tunnel and takes a spot on the floor under a tag with their score. A referee at the top signals good or waves it off. By the end of the round, your seven picks stand on the court together.</p>
+  </section>
+
+  <section class="concept" id="c2">
+    <div class="chead"><span class="tag">B</span><h2>The rafters</h2></div>
+    <p class="cdesc">Every valid answer is a seat in a pixel arena, ordered by fame: stars courtside, forgotten names up in the rafters. When you answer, a spotlight climbs to your player's seat. The higher it climbs, the more points. You can see the whole answer pool, and exactly how deep you went.</p>
+  </section>
+
+  <section class="concept" id="c3">
+    <div class="chead"><span class="tag">C</span><h2>Jumbotron</h2></div>
+    <p class="cdesc"><b>Picked.</b> The corner card is gone: results land in a rail right above the input, where your eyes already are. It keeps a fixed height so nothing jumps, shows the prompt and your running total while you think, then crossfades to the verdict, with a rarity bar along its bottom edge. A pixel scoreboard hangs over center court, with the prompt on an LED ticker. When you answer, the board flips through famous names like a slot reel and lands on yours, then the points roll up. The crowd below does a wave, and the rarer the answer, the bigger the wave.</p>
+  </section>
+</div>
+
+<script>
+const S=4;
+const W=240,H=112;
+const STEPS=[
+  {typed:"larry bird",name:"Larry Bird",pts:1,pct:0,of:528,yrs:"1979–92",jersey:"#1f9d55",note:"Most famous Celtic on the board. Everyone says him."},
+  {typed:"scalabrine",name:"Brian Scalabrine",pts:46,pct:46,of:528,yrs:"2005–10",jersey:"#1f9d55",note:"Rarer than 46% of the 528 Celtics."},
+  {typed:"don eliason",name:"Don Eliason",pts:99,pct:99,of:528,yrs:"1946–47",jersey:"#1f9d55",note:"One season, 1946–47. Nobody else will say him."},
+  {typed:"magic johnson",name:"Magic Johnson",pts:0,miss:true,yrs:"1979–96",jersey:"#6d28d9",note:"Never played for Boston."}
+];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function px(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(x|0,y|0,w|0,h|0)}
+const SKIN=["#f1c27d","#8d5524","#c68642","#e0ac69"];
+function drawPlayer(c,x,y,jersey,skin,frame,scale=1){
+  const p=(dx,dy,w,h,col)=>px(c,x+dx*scale,y+dy*scale,w*scale,h*scale,col);
+  p(2,0,4,1,"#2b1a10");p(2,1,4,3,skin);p(3,2,1,1,"#111");p(5,2,1,1,"#111");
+  p(1,4,6,4,jersey);p(3,4,2,1,"#ffffff55");p(0,5,1,3,skin);p(7,5,1,3,skin);
+  p(1,8,6,2,"#e6edf5");
+  if(frame%2){p(1,10,2,2,skin);p(5,10,2,1,skin);p(1,12,2,1,"#fff");p(5,11,2,1,"#fff")}
+  else{p(1,10,2,1,skin);p(5,10,2,2,skin);p(1,11,2,1,"#fff");p(5,12,2,1,"#fff")}
+}
+function drawRef(c,x,y,arms){
+  const p=(dx,dy,w,h,col)=>px(c,x+dx,y+dy,w,h,col);
+  p(2,0,4,1,"#1b2533");p(2,1,4,3,"#f1c27d");p(3,2,1,1,"#111");p(5,2,1,1,"#111");
+  for(let i=0;i<4;i++)p(1,4+i,6,1,i%2?"#111":"#f5f5f5");
+  p(1,8,6,2,"#111");p(1,10,2,2,"#111");p(5,10,2,2,"#111");
+  if(arms==="up"){p(-1,0,1,5,"#f1c27d");p(8,0,1,5,"#f1c27d")}
+  else if(arms==="wave"){p(-2,5,3,1,"#f1c27d");p(7,5,3,1,"#f1c27d")}
+  else{p(0,5,1,3,"#f1c27d");p(7,5,1,3,"#f1c27d")}
+}
+function drawHoop(c,x,y){px(c,x,y,16,10,"#e6edf5");px(c,x+1,y+1,14,8,"#0d1d30");px(c,x+5,y+4,6,4,"#e6edf5");px(c,x+6,y+5,4,2,"#0d1d30");px(c,x+4,y+10,8,1,"#f97316");for(let i=0;i<4;i++)px(c,x+5+i*2-(i>1?1:0),y+11+i,1,1,"#cbd5e1");px(c,x+7,y-6,2,6,"#64748b")}
+function arenaBase(c,opts={}){
+  px(c,0,0,W,H,"#0d1d30");
+  for(let y=6;y<H-12;y+=8)for(let x=6;x<W;x+=8)px(c,x,y,1,1,"#2a4361");
+  const fy=H-12;px(c,0,fy,W,12,"#7a5a36");for(let x=0;x<W;x+=12)px(c,x,fy,1,12,"#5f4528");for(let x=4;x<W;x+=24)px(c,x,fy+5,6,1,"#94704a");px(c,0,fy,W,1,"#a98557");
+}
+function tag(c,x,y,text,col){
+  c.font="7px 'Geist Mono',monospace";const w=Math.ceil(c.measureText(text).width)+8;
+  const bx=Math.round(x-w/2);px(c,bx,y,w,10,"#ffffff");px(c,bx+1,y-1,w-2,1,"#ffffff");px(c,bx+1,y+10,w-2,1,"#ffffff");
+  px(c,Math.round(x),y+11,1,4,"#cbd5e1");c.fillStyle=col||"#0b1b2b";c.textBaseline="middle";c.fillText(text,bx+4,y+5.5);
+}
+function label(c,x,y,text,col="#e6edf5"){c.font="6px 'Geist Mono',monospace";const w=c.measureText(text).width;c.fillStyle="#0d1d30";c.fillText(text,Math.round(x-w/2)+.5,y+.5);c.fillStyle=col;c.textBaseline="middle";c.fillText(text,Math.round(x-w/2),y)}
+
+function makeShell(section,opts={}){
+  const frame=document.createElement('div');frame.className='frame';
+  frame.innerHTML=`<div class="arena"><canvas width="${W*S}" height="${H*S}"></canvas><span class="badge">Q1 · #1</span>${opts.rail?'':'<span class="clock">24</span>'}
+    ${opts.rail?'':'<div class="card"><div class="hd"><span class="dot live"></span>Deep Bench · Celtics<span class="n">0</span></div><p class="k"></p><p class="v"></p></div>'}</div>
+    ${opts.rail?'<div class="rail" aria-live="polite"><div class="meter"><i></i></div></div>':''}
+    <div class="input"><div class="field"><span class="typed"></span><span class="caret"></span></div><button class="btn" tabindex="-1">Shoot</button></div>
+    <div class="list"></div>`;
+  section.appendChild(frame);
+  const rb=document.createElement('button');rb.className='replay';rb.textContent='Replay';section.appendChild(rb);
+  const cv=frame.querySelector('canvas');const c=cv.getContext('2d');c.setTransform(S,0,0,S,0,0);c.imageSmoothingEnabled=false;
+  return {frame,c,rb,rail:frame.querySelector('.rail'),card:frame.querySelector('.card')||document.createElement('div'),k:frame.querySelector('.card .k')||{},v:frame.querySelector('.card .v')||{},n:frame.querySelector('.card .n')||{},typed:frame.querySelector('.typed'),btn:frame.querySelector('.btn'),list:frame.querySelector('.list'),clock:frame.querySelector('.clock')||{},badge:frame.querySelector('.badge')};
+}
+function rowIcon(jersey,skin){const cv=document.createElement('canvas');cv.width=12;cv.height=14;const c=cv.getContext('2d');drawPlayer(c,2,1,jersey,skin,0);return cv}
+function addRow(sh,st,i){
+  sh.list.querySelectorAll('.row').forEach(r=>r.classList.remove('hot'));
+  const r=document.createElement('div');r.className='row hot';
+  r.appendChild(rowIcon(st.jersey,SKIN[i%4]));
+  const who=document.createElement('div');who.className='who';
+  who.innerHTML=`<div class="nm">${st.name}<span class="chip">${st.yrs}</span></div><div class="st ${st.miss?'bad':'good'}">${st.miss?'Waved off: '+st.note:(st.pts>=90?'Deep cut · ':'Counted · ')+(st.pct<5?'a top-3 name':'rarer than '+st.pct+'%')}</div>`;
+  r.appendChild(who);const pts=document.createElement('div');pts.className='pts';pts.textContent=st.miss?'0':'+'+st.pts;r.appendChild(pts);
+  sh.list.appendChild(r);requestAnimationFrame(()=>requestAnimationFrame(()=>r.classList.add('in')));
+}
+function showCard(sh,k,v,n){sh.card.classList.remove('in');setTimeout(()=>{sh.k.textContent=k;sh.v.innerHTML=v;sh.n.textContent=n;sh.card.classList.add('in')},reduce?0:120)}
+const wait=ms=>new Promise(r=>setTimeout(r,reduce?Math.min(ms,60):ms));
+async function typeIn(sh,text){sh.typed.textContent='';for(const ch of text){sh.typed.textContent+=ch;await wait(55)}await wait(200);sh.btn.classList.add('press','flash');await wait(140);sh.btn.classList.remove('press');setTimeout(()=>sh.btn.classList.remove('flash'),700);sh.typed.textContent=''}
+function countUp(el,to,ms){const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/ms);const e=1-Math.pow(1-k,3);el.textContent=Math.round(to*e);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function clockRun(sh){let t=24;clearInterval(sh._ci);sh.t=t;sh.clock.textContent=t;sh._ci=setInterval(()=>{t=t>6?t-1:24;sh.t=t;sh.clock.textContent=String(t).padStart(2,'0')},900)}
+function railSet(sh,html,cls,pct){
+  const old=sh.rail.querySelector('.slot');const n=document.createElement('div');n.className='slot pre';n.innerHTML=html;sh.rail.appendChild(n);
+  sh.rail.classList.toggle('miss',cls==='miss');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>n.classList.remove('pre')));
+  if(old){old.classList.add('out');setTimeout(()=>old.remove(),180)}
+  sh.rail.querySelector('.meter i').style.transform='scaleX('+(pct==null?0:Math.max(.02,pct/100))+')';
+  return n;
+}
+function railIdle(sh,q,total){railSet(sh,`<span class="vchip">Q${q} / 7</span><div class="main"><div class="t">Played for the Boston Celtics</div><div class="s">Name one. The rarer the player, the more points.</div></div><div class="p">${total}<small>total</small></div>`,'',null)}
+function railResult(sh,st,total){
+  const chip=st.miss?'<span class="vchip miss">No good</span>':st.pts>=90?'<span class="vchip deep">Deep cut</span>':'<span class="vchip good">Counted</span>';
+  const sub=st.miss?st.note+' 0 points.':st.pct<5?'One of the 3 most famous answers. Everyone says him.':`Rarer than ${st.pct}% of the ${st.of} Celtics.${st.pts>=90?' Nobody else will say him.':''}`;
+  const n=railSet(sh,`${chip}<div class="main"><div class="t">${st.name}<span class="yrs">${st.yrs}</span></div><div class="s">${sub}</div></div><div class="p">${st.miss?'0':'+<span class="cu">0</span>'}<small>total ${total}</small></div>`,st.miss?'miss':'',st.miss?100:st.pct);
+  const cu=n.querySelector('.cu');if(cu)countUp(cu,st.pts,600);
+}
+
+/* ---------- A: walk-on ---------- */
+function conceptA(){
+  const sh=makeShell(document.getElementById('c1'));
+  const slots=[{x:50,y:66},{x:110,y:56},{x:160,y:66},{x:206,y:56}];
+  let actors=[],ref="idle",run=0;
+  function frame(t){
+    const c=sh.c;arenaBase(c);
+    px(c,0,30,4,58,"#22384f");px(c,0,40,10,24,"#081320");label(c,14,36,"tunnel","#6f88a3");
+    drawHoop(c,70,40);
+    drawRef(c,116,8,ref);label(c,120,28,"Ref","#e6edf5");
+    for(const a of actors){
+      if(a.state==="walk"){a.x+=(a.tx-a.x)*0.06;a.y+=(a.ty-a.y)*0.06;if(Math.abs(a.tx-a.x)<0.6){a.x=a.tx;a.y=a.ty;a.state=a.miss?"leave":"stand";a.t0=t}}
+      if(a.state==="leave"&&t-a.t0>900){a.x+=( -20-a.x)*0.05}
+      const fr=a.state==="walk"||a.state==="leave"&&t-a.t0>900?Math.floor(t/140):0;
+      const bob=a.state==="stand"?Math.round(Math.sin((t+a.ph)/400)):0;
+      drawPlayer(c,a.x-4,a.y-12+bob,a.jersey,a.skin,fr,1);
+      if(a.state==="stand"){const k=Math.min(1,(t-a.t0)/240);if(k>0.2)tag(c,a.x,a.y-30,"+"+a.pts,a.pts>=90?"#0e7490":"#0b1b2b")}
+      if(a.state==="leave"&&t-a.t0<900)tag(c,a.x,a.y-30,"no good","#c2410c");
+      label(c,a.x,a.y+6,a.short);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  async function play(){
+    const my=++run;actors=[];sh.list.innerHTML='';sh.card.classList.remove('in');clockRun(sh);let total=0;
+    for(let i=0;i<STEPS.length;i++){
+      const st=STEPS[i];if(my!==run)return;sh.badge.textContent='Q'+(i+1)+' · #1';
+      await typeIn(sh,st.typed);ref=st.miss?"wave":"up";
+      const s=slots[i];actors.push({x:4,y:66,tx:s.x,ty:s.y+18,state:"walk",jersey:st.jersey,skin:SKIN[i%4],pts:st.pts,miss:st.miss,short:st.name.split(' ').slice(-1)[0],ph:i*500});
+      total+=st.pts;
+      showCard(sh,st.miss?"Waved off":"Counted",st.miss?`<b>${st.name}</b> <span class="miss">never played for Boston.</span> 0 points.`:`<b>${st.name}</b> (${st.yrs}) · <b>+${st.pts}</b>. ${st.note}`,i+1);
+      await wait(1100);ref="idle";addRow(sh,st,i);await wait(1500);
+    }
+    await wait(2500);if(my===run)play();
+  }
+  sh.rb.onclick=play;play();
+}
+
+/* ---------- B: the rafters ---------- */
+function conceptB(){
+  const sh=makeShell(document.getElementById('c2'));
+  const ROWS=12,COLS=44,N=528;
+  const seats=[];for(let r=0;r<ROWS;r++)for(let col=0;col<COLS;col++){const i=r*COLS+col;if(i<N)seats.push({r,col})}
+  const seatXY=(r,col)=>{const indent=r*2.2;const x0=20+indent*0.2;const span=W-40;return{x:Math.round(x0+(COLS-1-col)*(span/COLS)+ (r%2)*2),y:Math.round(H-26-r*6.2)}};
+  let spot=null,lit=[],run=0,fail=null;
+  function frame(t){
+    const c=sh.c;px(c,0,0,W,H,"#0d1d30");
+    for(let r=0;r<ROWS;r++){const y=H-26-r*6.2;px(c,8,y+2,W-16,1,"#16293f")}
+    label(c,W-30,H-30,"courtside","#6f88a3");
+    seats.forEach((s,i)=>{const {x,y}=seatXY(s.r,s.col);const on=lit.includes(i);px(c,x,y,2,2,on?"#5eead4":"#33506f")});
+    const fy=H-12;px(c,0,fy,W,12,"#7a5a36");for(let x=0;x<W;x+=12)px(c,x,fy,1,12,"#5f4528");px(c,0,fy,W,1,"#a98557");
+    px(c,W/2-1,fy+2,2,8,"#e6edf5");
+    if(spot){
+      const k=Math.min(1,(t-spot.t0)/1100);const e=1-Math.pow(1-k,3);
+      const sx=W/2,sy=fy+2;const tx=sx+(spot.x-sx)*e,ty=sy+(spot.y-sy)*e;
+      c.fillStyle="rgba(94,234,212,0.10)";c.beginPath();c.moveTo(sx-2,sy);c.lineTo(tx-6,ty);c.lineTo(tx+8,ty);c.lineTo(sx+2,sy);c.fill();
+      c.fillStyle="rgba(94,234,212,0.25)";c.beginPath();c.arc(tx+1,ty+1,5,0,7);c.fill();
+      if(k>=1){
+        if(spot.miss){px(c,spot.x-2,spot.y-2,6,1,"#fb923c");px(c,spot.x-2,spot.y+3,6,1,"#fb923c");tag(c,spot.x,spot.y<34?spot.y+6:spot.y-20,"empty seat","#c2410c")}
+        else{const pulse=1+Math.round(Math.sin(t/120));px(c,spot.x-pulse,spot.y-pulse,2+pulse*2,2+pulse*2,"#ffffff");tag(c,spot.x,spot.y<34?spot.y+6:spot.y-20,"+"+spot.pts+" · row "+(spot.row+1),spot.pts>=90?"#0e7490":"#0b1b2b")}
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  const seatFor=pct=>{const idx=Math.min(N-1,Math.round(pct/100*(N-1)));return idx};
+  async function play(){
+    const my=++run;lit=[];spot=null;sh.list.innerHTML='';sh.card.classList.remove('in');clockRun(sh);
+    for(let i=0;i<STEPS.length;i++){
+      const st=STEPS[i];if(my!==run)return;sh.badge.textContent='Q'+(i+1)+' · #1';
+      await typeIn(sh,st.typed);
+      let idx;if(st.miss){idx=Math.floor(N*0.62)}else{idx=seatFor(st.pct)}
+      const s=seats[idx];const {x,y}=seatXY(s.r,s.col);spot={x,y,row:s.r,pts:st.pts,miss:st.miss,t0:performance.now()};
+      await wait(1150);if(!st.miss)lit.push(idx);
+      showCard(sh,st.miss?"Not in the building":"Seat found",st.miss?`<b>${st.name}</b> <span class="miss">has no seat. Never a Celtic.</span> 0 points.`:`<b>${st.name}</b> sits in row <b>${s.r+1}</b> of ${ROWS}. ${st.note} <b>+${st.pts}</b>`,i+1);
+      addRow(sh,st,i);await wait(1700);
+    }
+    await wait(2500);if(my===run)play();
+  }
+  sh.rb.onclick=play;play();
+}
+
+/* ---------- C: jumbotron ---------- */
+function conceptC(){
+  const CX=W/2-26;
+  const sh=makeShell(document.getElementById('c3'),{rail:true});
+  const REEL=["LARRY BIRD","BILL RUSSELL","PAUL PIERCE","KEVIN McHALE","JOHN HAVLICEK","RAJON RONDO","JAYSON TATUM","BOB COUSY","RAY ALLEN","DAVE COWENS"];
+  let board={text:"PLAYED FOR THE CELTICS",pts:null,mode:"ticker",t0:0},wave=null,confetti=[],run=0;
+  function frame(t){
+    const c=sh.c;arenaBase(c);
+    px(c,CX-1,0,2,8,"#4a6580");px(c,CX-46,8,92,40,"#22384f");px(c,CX-44,10,88,36,"#050b13");
+    for(let y=11;y<46;y+=2)for(let x=CX-43;x<CX+44;x+=2)px(c,x,y,1,1,"#0c1726");
+    c.font="7px 'Geist Mono',monospace";c.textBaseline="middle";
+    if(board.mode==="ticker"){const tw=c.measureText(board.text).width+30;const off=((t/30)%tw);c.save();c.beginPath();c.rect(CX-43,10,86,36);c.clip();c.fillStyle="#fbbf24";c.fillText(board.text,CX+43-off,24);c.fillText(board.text,CX+43-off+tw,24);c.restore();c.fillStyle="#5eead4";const ck="SHOT CLOCK "+String(sh.t??24).padStart(2,"0");c.fillText(ck,CX-c.measureText(ck).width/2,37)}
+    else if(board.mode==="reel"){const k=(t-board.t0);const idx=Math.floor(k/(60+k/18))%REEL.length;const txt=k<900?REEL[idx]:board.text;const w=c.measureText(txt).width;c.fillStyle=k<900?"#64748b":"#fbbf24";c.fillText(txt,CX-w/2,22);
+      if(k>=900){const pts=board.miss?0:Math.round(board.pts*Math.min(1,(k-900)/600));const s=board.miss?"NO GOOD":"+"+pts;c.font="9px 'Geist Mono',monospace";const w2=c.measureText(s).width;c.fillStyle=board.miss?"#fb923c":"#5eead4";c.fillText(s,CX-w2/2,36)}}
+    for(let i=0;i<30;i++){const x=8+i*7.7;let dy=0;if(wave){const ph=(t-wave.t0)/1000*wave.speed-i*0.18;if(ph>0&&ph<Math.PI)dy=-Math.round(Math.sin(ph)*wave.amp)}const sk=SKIN[i%4];const shirt=i%3?"#1f9d55":"#e6edf5";px(c,x,H-24+dy,4,3,sk);px(c,x-1,H-21+dy,6,5,shirt);if(dy<-3){px(c,x-2,H-27+dy,1,4,sk);px(c,x+5,H-27+dy,1,4,sk)}}
+    confetti=confetti.filter(p=>p.y<H-12);for(const p of confetti){p.x+=p.vx;p.y+=p.vy;p.vy+=0.03;px(c,p.x,p.y,2,2,p.col)}
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  async function play(){
+    const my=++run;sh.list.innerHTML='';let total=0;clockRun(sh);railIdle(sh,1,0);board={text:"PLAYED FOR THE CELTICS",mode:"ticker",t0:0};
+    for(let i=0;i<STEPS.length;i++){
+      const st=STEPS[i];if(my!==run)return;sh.badge.textContent='Q'+(i+1)+' · #1';
+      board={text:"PLAYED FOR THE CELTICS",mode:"ticker"};if(i>0)railIdle(sh,i+1,total);
+      await typeIn(sh,st.typed);
+      board={text:st.name.toUpperCase(),pts:st.pts,miss:st.miss,mode:"reel",t0:performance.now()};
+      await wait(1500);
+      if(!st.miss){wave={t0:performance.now(),amp:2+Math.round(st.pts/100*7),speed:4+st.pts/25};if(st.pts>=75)for(let j=0;j<40;j++)confetti.push({x:CX+(Math.random()-.5)*60,y:44,vx:(Math.random()-.5)*1.4,vy:-Math.random()*1.2,col:["#5eead4","#3b6cf6","#fbbf24","#ffffff"][j%4]})}
+      total+=st.pts;railResult(sh,st,total);
+      addRow(sh,st,i);await wait(2300);
+    }
+    await wait(2500);if(my===run)play();
+  }
+  sh.rb.onclick=play;play();
+}
+document.fonts.ready.then(()=>{conceptA();conceptB();conceptC()});
+</script>
+</body>
+</html>
