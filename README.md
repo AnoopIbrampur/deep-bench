@@ -13,6 +13,8 @@ new ones drop at local midnight, and every game has an archive of past days.
 - **[Crossover](https://anoopibrampur.github.io/deep-bench/crossover/)**: a 3×3 grid with
   a team or feat on every row and column. Fill each square with a player who fits both,
   in 9 shots; deeper cuts score more.
+- **[Squads](https://anoopibrampur.github.io/deep-bench/squads/)**: sixteen players, four
+  hidden links. Sort them into groups of four before you make four mistakes.
 
 ## Deep Cuts
 
@@ -38,9 +40,10 @@ stats.nba.com ──fetch.py──▶ data/raw/ (one JSON per player, resumable,
                     site/data/scout-players.json   current players: team, position, height, birth date, number
                     site/data/scout-schedule.json  two years of mystery players + 30 preseason
      prompts + players ──crossover.py──▶ site/data/crossover-schedule.json  two years of fillable grids
+     prompts + players ──squads.py────▶ site/data/squads-schedule.json     two years of boards
                                │
   site/ (static HTML/CSS/JS, no build step) ──▶ GitHub Pages
-  index.html = hub · cuts/ = Deep Cuts · scout/ = Scouting Report · crossover/ = Crossover
+  index.html = hub · cuts/ = Deep Cuts · scout/ = Scouting Report · crossover/ = Crossover · squads/ = Squads
 ```
 
 **Fame score.** Every player gets a percentile blend of career games (25%),
@@ -108,6 +111,23 @@ used once. A correct square scores 1–100 by rarity, exactly like Deep Cuts: th
 famous player who fits scores 1, the deepest cut 100. After the game every square shows
 how many players fit, the most famous and the deepest cut.
 
+## Squads
+
+**One answer per player.** A board is four criteria from Deep Cuts' prompts (franchises,
+colleges, titles, draft facts, narrow awards and milestones, or a shared first name) with
+four players each. `squads.py` only keeps a board if every one of the 16 players fits
+exactly one of its four criteria, checked against each criterion's full answer list, so
+there is exactly one solution.
+
+**Names you can place.** Tiles are players whose careers ended in 1992 or later with a
+solid fame score, 80s stars, or all-time legends; players who share a name with someone
+else are left out. Levels 1–4 go from the most familiar link (a franchise) to the
+trickiest (a season stat or a first name).
+
+**Staying fair.** Active players' records change: a trade or a title could let a tile fit a
+second group. Every nightly run re-checks the days that haven't gone live and redraws any
+that broke; days already played are never touched.
+
 ## Run it
 
 ```bash
@@ -116,6 +136,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python pipeline/build.py
 .venv/bin/python pipeline/scout.py          # Scouting Report: ~31 calls (rosters + standings)
 python3 pipeline/crossover.py               # Crossover grids (no network)
+python3 pipeline/squads.py                  # Squads boards; re-checks future days (no network)
 python3 -m http.server -d site 8000
 ```
 
@@ -163,7 +184,7 @@ To stop it: `launchctl bootout gui/$(id -u)/com.deepbench.refresh`.
 Player data from stats.nba.com via [nba_api](https://github.com/swar/nba_api).
 Not affiliated with the NBA. The mechanic, where rarer correct answers score
 more, is a classic trivia idea; Scouting Report uses the familiar guess-the-player
-format and Crossover the familiar two-criteria grid. All are original games built
-around those ideas.
+format, Crossover the familiar two-criteria grid and Squads the familiar
+find-the-groups puzzle. All are original games built around those ideas.
 
 MIT licensed.
