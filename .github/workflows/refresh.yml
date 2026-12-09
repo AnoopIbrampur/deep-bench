@@ -1,7 +1,7 @@
 name: Nightly stats refresh
+# Manual only: stats.nba.com times out from GitHub-hosted runners (tested
+# 2026-12-09). The nightly refresh runs locally via scripts/refresh-local.sh.
 on:
-  schedule:
-    - cron: '30 9 * * *'
   workflow_dispatch:
 permissions:
   contents: write
