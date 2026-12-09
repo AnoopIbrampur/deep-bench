@@ -74,6 +74,7 @@ export function createStage(canvas, { reduceMotion = false } = {}) {
   const SCREEN_L = CX - 56, SCREEN_R = CX + 56, TEXT_W = 108;
   let ticker = "";
   let clock = null;
+  let clockText = null;
   let rev = null; // { reel, final, points, miss, t0, landed }
   let wave = null;
   let confetti = [];
@@ -140,7 +141,12 @@ export function createStage(canvas, { reduceMotion = false } = {}) {
         const start = SCREEN_R - ((t / 30) % tw);
         for (let x = start - tw; x < SCREEN_R; x += tw) c.fillText(text, x, 16);
       }
-      if (clock !== null) {
+      if (clockText !== null) {
+        const s = clockText.toUpperCase();
+        c.font = `7px ${FONT}`;
+        c.fillStyle = MINT;
+        c.fillText(s, CX - c.measureText(s).width / 2, 27);
+      } else if (clock !== null) {
         const s = `SHOT CLOCK ${String(clock).padStart(2, "0")}`;
         c.font = `7px ${FONT}`;
         c.fillStyle = clock <= 5 ? ORANGE : MINT;
@@ -178,10 +184,16 @@ export function createStage(canvas, { reduceMotion = false } = {}) {
       c.fillStyle = col;
       c.fillText(f.text, CX - c.measureText(f.text).width / 2, 16);
       if (k >= REEL_MS) {
-        const s = rev.miss
-          ? "NO GOOD"
-          : "+" + Math.round(rev.points * (1 - Math.pow(1 - Math.min(1, (k - REEL_MS) / POINTS_MS), 3)));
-        c.font = `9px ${FONT}`;
+        let s;
+        if (rev.sub) {
+          const f2 = fit(c, rev.sub, TEXT_W, 9);
+          s = f2.text;
+        } else {
+          s = rev.miss
+            ? "NO GOOD"
+            : "+" + Math.round(rev.points * (1 - Math.pow(1 - Math.min(1, (k - REEL_MS) / POINTS_MS), 3)));
+          c.font = `9px ${FONT}`;
+        }
         c.fillStyle = rev.miss ? ORANGE : MINT;
         c.fillText(s, CX - c.measureText(s).width / 2, 27);
       }
@@ -213,9 +225,12 @@ export function createStage(canvas, { reduceMotion = false } = {}) {
   return {
     setTicker(text) { ticker = String(text); kick(); },
     setClock(n) { clock = n; kick(); },
-    reveal({ reel = [], final = "", points = 0, miss = false, instant = false } = {}) {
+    setClockText(text) { clockText = text == null ? null : String(text); kick(); },
+    idle() { rev = null; kick(); },
+    reveal({ reel = [], final = "", points = 0, miss = false, instant = false, sub } = {}) {
       if (stopped) return;
       rev = { reel: reel.length ? reel : [String(final)], final: String(final).toUpperCase(), points, miss,
+        sub: typeof sub === "string" && sub ? sub.toUpperCase() : "",
         t0: performance.now() - (instant ? REEL_MS + 50 : 0), landed: false };
       wave = null;
       confetti = [];
