@@ -6,6 +6,8 @@ exist, so it can be stopped and restarted at any time.
   python pipeline/fetch.py index     # all players + draft history (2 calls)
   python pipeline/fetch.py career    # playercareerstats, one call per player
   python pipeline/fetch.py awards    # playerawards, one call per player
+  python pipeline/fetch.py refresh   # nightly: new index, then re-fetch career+awards for active players
+                                     # and fetch any played player still missing a file
   add --reverse to run a second worker from the other end of the list
 """
 import json
@@ -35,16 +37,17 @@ def fetch_index() -> None:
     print("index saved")
 
 
-def run_per_player(kind: str, ids: list[int], call) -> None:
+def run_per_player(kind: str, ids: list[int], call, force: frozenset | set = frozenset()) -> None:
+    """Fetch `call(pid)` for each id. Existing files are skipped unless the id is in `force`."""
     out = RAW / kind
     out.mkdir(parents=True, exist_ok=True)
     if "--reverse" in sys.argv:  # a second worker can walk from the other end
         ids = ids[::-1]
-    todo = [i for i in ids if not (out / f"{i}.json").exists()]
+    todo = [i for i in ids if i in force or not (out / f"{i}.json").exists()]
     print(f"{kind}: {len(ids) - len(todo)} cached, {len(todo)} to fetch", flush=True)
     streak, backoff = 0, PAUSE
     for n, pid in enumerate(todo, 1):
-        if (out / f"{pid}.json").exists():  # another worker got it
+        if pid not in force and (out / f"{pid}.json").exists():  # another worker got it
             continue
         try:
             save(out / f"{pid}.json", call(pid))
@@ -84,10 +87,31 @@ def player_ids() -> list[int]:
     return [p["PERSON_ID"] for p in players if p.get("GAMES_PLAYED_FLAG") == "Y"]
 
 
+def active_ids() -> list[int]:
+    players = json.loads((RAW / "players.json").read_text())
+    return [p["PERSON_ID"] for p in players
+            if p.get("GAMES_PLAYED_FLAG") == "Y" and int(p.get("ROSTERSTATUS") or 0) == 1]
+
+
+def refresh() -> None:
+    """Re-fetch the index, then overwrite career + awards for active players.
+
+    Played players that have no file yet are fetched too. Exits 2 (from
+    run_per_player) if the failure streak stop triggers.
+    """
+    fetch_index()
+    time.sleep(PAUSE)
+    force = set(active_ids())
+    run_per_player("career", player_ids(), career, force)
+    run_per_player("awards", player_ids(), awards, force)
+
 
 if __name__ == "__main__":
     RAW.mkdir(parents=True, exist_ok=True)
     cmd = sys.argv[1] if len(sys.argv) > 1 else "all"
+    if cmd == "refresh":
+        refresh()
+        sys.exit(0)
     if cmd in ("index", "all"):
         fetch_index()
     if cmd in ("career", "all"):
