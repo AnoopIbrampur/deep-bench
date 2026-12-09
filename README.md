@@ -1,8 +1,72 @@
 # Deep Bench
 
-A daily basketball trivia game where the **obscure** right answer wins.
+**Daily basketball trivia where the obscure right answer wins.**
+Play: **https://anoopibrampur.github.io/deep-bench/**
 
-Seven prompts, a 24-second shot clock on each. Name a player who fits. Superstars
-are worth almost nothing; the twelfth man who fits is worth up to 100.
+Seven prompts, a 24-second shot clock on each. Name an NBA player who fits.
+The most famous player who fits scores **1**, the most obscure scores **100**,
+and a wrong answer scores **0**. Everyone gets the same puzzle on the same local date.
 
-Work in progress.
+> *Played for the Boston Celtics* → the franchise legend is worth 1 point.
+> The guy who played six games in 1952 is worth 100.
+
+## How it works
+
+```
+stats.nba.com ──fetch.py──▶ data/raw/ (one JSON per player, resumable, gitignored)
+                               │
+                           build.py
+                               │
+             site/data/players.json   name, fame, years
+             site/data/prompts.json   prompt text + every valid answer
+             site/data/schedule.json  two years of balanced daily puzzles
+                               │
+             site/ (static HTML/CSS/JS, no build step) ──▶ GitHub Pages
+```
+
+**Fame score.** Every player gets a percentile blend of career games (25%),
+points (25%), minutes (10%; for pre-1951 players, whose minutes weren't
+recorded, games stand in) and hardware (40%): All-Star picks, All-NBA teams,
+MVPs, Finals MVPs and the Hall of Fame.
+
+**Rarity score.** An answer is ranked only against the other players who also
+fit that prompt: `1 + 99 × (share of valid answers more famous than you)`.
+Every prompt runs the full 1–100 range, whether 30 players fit or 1,000.
+
+**Prompts.** Each prompt is a predicate computed from the fetched data, so
+every valid answer can be checked. They cover franchises (counting every
+city and name), franchise × decade, players who suited up for two given
+franchises, draft (college, team, pick, undrafted), single-season marks (40+ games), career
+totals, awards and titles, and name games. The build drops any prompt with
+fewer than 25 valid answers or too little fame spread. Each day gets two
+franchise prompts, two stat prompts and one each of draft, history and names.
+
+**Name matching.** Forgiving, with no autocomplete (it would leak answers):
+accents, punctuation and Jr./III are ignored, small typos are forgiven when the
+closest name is unambiguous, and a last name alone works only if one NBA player
+ever had it. Names are matched against *all* players, so a common surname
+can't sneak through.
+
+## Run it
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python pipeline/fetch.py all      # slow: ~10k throttled calls, resumable
+.venv/bin/python pipeline/build.py
+python3 -m http.server -d site 8000
+```
+
+Tests: `npm test` (game logic and data consistency) and
+`python3 -m unittest discover -s tests -p 'test_*.py'` (build step).
+
+## Data coverage
+
+Coverage is filled in from `data/build_summary.json` after a full build.
+
+## Credits
+
+Player data from stats.nba.com via [nba_api](https://github.com/swar/nba_api).
+Not affiliated with the NBA. The mechanic, where rarer correct answers score
+more, is a classic trivia idea. This is an original game built around it.
+
+MIT licensed.
