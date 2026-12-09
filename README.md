@@ -7,13 +7,13 @@ Seven prompts, a 24-second shot clock on each. Name an NBA player who fits.
 The most famous player who fits scores **1**, the most obscure scores **100**,
 and a wrong answer scores **0**. Everyone gets the same puzzle on the same local date.
 
-> *Played for the Boston Celtics* → the franchise legend is worth 1 point.
-> The guy who played six games in 1952 is worth 100.
+> *Played for the Boston Celtics* → Larry Bird is worth 1 point, Brian Scalabrine
+> about 46, and Don Eliason (one season, 1946–47) 100.
 
 ## How it works
 
 ```
-stats.nba.com ──fetch.py──▶ data/raw/ (one JSON per player, resumable, gitignored)
+stats.nba.com ──fetch.py──▶ data/raw/ (one JSON per player, resumable, committed)
                                │
                            build.py
                                │
@@ -27,7 +27,8 @@ stats.nba.com ──fetch.py──▶ data/raw/ (one JSON per player, resumable,
 **Fame score.** Every player gets a percentile blend of career games (25%),
 points (25%), minutes (10%; for pre-1951 players, whose minutes weren't
 recorded, games stand in) and hardware (40%): All-Star picks, All-NBA teams,
-MVPs, Finals MVPs and the Hall of Fame.
+MVPs, Finals MVPs and the Hall of Fame. Hardware is log-scaled rather than
+ranked, so peak legends (Jordan) aren't flattened to the level of long careers.
 
 **Rarity score.** An answer is ranked only against the other players who also
 fit that prompt: `1 + 99 × (share of valid answers more famous than you)`.
@@ -61,7 +62,21 @@ Tests: `npm test` (game logic and data consistency) and
 
 ## Data coverage
 
-Coverage is filled in from `data/build_summary.json` after a full build.
+Full build from stats.nba.com on 2026-12-09 (regular season, 1946–47 to 2026–27 so far):
+
+- **5,187** players who appeared in an NBA game. All are recognised by name.
+- **5,186** have full career stats. The one gap is Corey Williams (1992–93):
+  stats.nba.com returns an error for him, so he's matchable but counts toward no prompt.
+- **5,187** have award histories (All-Star, All-NBA, MVP, titles, Hall of Fame…).
+- **646** prompts passed validation (25+ valid answers and a real fame spread);
+  604 candidates were dropped. Counts by type are in `data/build_summary.json`.
+- Spot-checked against known facts before publishing (career points for Kareem,
+  Jordan, Wilt and LeBron; title and MVP counts; undrafted players; mid-season trades;
+  franchise relocations; titles by franchise). All matched.
+
+**Staying current.** A nightly GitHub Action (`refresh.yml`, 09:30 UTC) re-fetches
+active players, recomputes fame and answer lists, and redeploys. It never adds,
+drops or reorders prompts, so a day's puzzle can't change under you.
 
 ## Credits
 
