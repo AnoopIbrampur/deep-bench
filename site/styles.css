@@ -99,9 +99,17 @@ p { line-height: 1.55; color: var(--ink-2); margin: 0 0 12px; }
   background: linear-gradient(135deg, var(--g1), var(--g2));
   box-shadow: 0 8px 22px -8px rgba(59, 108, 246, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   transition: transform 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out);
+  position: relative; overflow: hidden;
 }
+/* Fish Market light sweep: a skewed highlight crosses once on hover or press, and resets unseen. */
+.btn::before {
+  content: ""; position: absolute; top: -40%; bottom: -40%; left: -60%; width: 40%; pointer-events: none;
+  background: linear-gradient(100deg, rgba(255,255,255,0), rgba(255,255,255,0.42), rgba(255,255,255,0));
+  transform: skewX(-18deg);
+}
+.btn:hover::before, .btn:active::before { left: 130%; transition: left 0.7s var(--ease-out); }
 .btn:hover { transform: translateY(-1px); box-shadow: 0 12px 26px -10px rgba(59, 108, 246, 0.7); }
-.btn:active { transform: translateY(0); }
+.btn:active { transform: translateY(0) scale(0.97); }
 .btn:focus-visible, .ghost:focus-visible, .nav button:focus-visible, input:focus-visible {
   outline: 3px solid rgba(91, 132, 255, 0.5); outline-offset: 2px;
 }
