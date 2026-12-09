@@ -386,6 +386,55 @@ def validate(prompts: list[dict]) -> tuple[list[dict], list[tuple[str, str]]]:
     return kept, dropped
 
 
+GROUPS = {
+    "team": "team", "team-era": "team", "two-teams": "team", "team-season": "team",
+    "draft-team": "team", "titles": "team",
+    "college": "origin", "draft": "origin",
+    "season": "stats", "career": "stats",
+    "awards": "history", "era": "history",
+    "name": "name",
+}
+# One day's mix: two franchise prompts, two stat prompts, and one each of the rest.
+DAY_SLOTS = ["team", "origin", "stats", "history", "team", "stats", "name"]
+
+
+def make_schedule(prompts: list[dict], days: int = 730, seed: int = 9) -> list[list[int]]:
+    """Balanced daily schedule. Each group is dealt from its own shuffled deck,
+    reshuffled when exhausted, so a prompt never repeats until its group runs out."""
+    import random
+
+    rnd = random.Random(seed)
+    decks: dict[str, list[int]] = defaultdict(list)
+    for i, pr in enumerate(prompts):
+        decks[GROUPS[pr["c"]]].append(i)
+    fallback = list(range(len(prompts)))
+    queues: dict[str, list[int]] = {g: [] for g in decks}
+
+    def draw(group: str, taken: set[int]) -> int:
+        if group not in decks:
+            group = rnd.choice(sorted(decks))
+        q = queues[group]
+        for _ in range(2):
+            for k, idx in enumerate(q):
+                if idx not in taken:
+                    return q.pop(k)
+            q.extend(rnd.sample(decks[group], len(decks[group])))
+        choices = [i for i in fallback if i not in taken]
+        return rnd.choice(choices)
+
+    schedule = []
+    for _ in range(days):
+        taken: set[int] = set()
+        day = []
+        for g in DAY_SLOTS[: min(len(DAY_SLOTS), len(prompts))]:
+            idx = draw(g, taken)
+            taken.add(idx)
+            day.append(idx)
+        rnd.shuffle(day)
+        schedule.append(day)
+    return schedule
+
+
 def main() -> int:
     players = load_players()
     if not players:
@@ -401,6 +450,7 @@ def main() -> int:
     (OUT / "prompts.json").write_text(json.dumps(
         [{"t": pr["t"], "c": pr["c"], "a": sorted(key[p.pid] for p in pr["m"])} for pr in prompts],
         separators=(",", ":"), ensure_ascii=False))
+    (OUT / "schedule.json").write_text(json.dumps(make_schedule(prompts), separators=(",", ":")))
     cats = Counter(pr["c"] for pr in prompts)
     awards = sum(p.has_awards for p in players)
     summary = {

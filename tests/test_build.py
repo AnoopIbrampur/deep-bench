@@ -96,6 +96,25 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(kept, [])
         self.assertIn("answers", dropped[0][1])
 
+    def test_schedule_is_balanced_and_distinct(self):
+        cats = ["team"] * 10 + ["college"] * 5 + ["season"] * 6 + ["awards"] * 4 + ["name"] * 3
+        prompts = [{"t": str(i), "c": c} for i, c in enumerate(cats)]
+        sched = build.make_schedule(prompts, days=30)
+        self.assertEqual(len(sched), 30)
+        for day in sched:
+            self.assertEqual(len(day), 7)
+            self.assertEqual(len(set(day)), 7)
+            groups = [build.GROUPS[prompts[i]["c"]] for i in day]
+            self.assertEqual(groups.count("team"), 2)
+            self.assertEqual(groups.count("name"), 1)
+        # names deck (3 prompts) cycles fully before repeating
+        names = [next(i for i in d if prompts[i]["c"] == "name") for d in sched[:3]]
+        self.assertEqual(len(set(names)), 3)
+
+    def test_schedule_deterministic(self):
+        prompts = [{"t": str(i), "c": c} for i, c in enumerate(["team", "draft", "career", "era", "name", "team", "season"] * 3)]
+        self.assertEqual(build.make_schedule(prompts, 5), build.make_schedule(prompts, 5))
+
 
 if __name__ == "__main__":
     unittest.main()
