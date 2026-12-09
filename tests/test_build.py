@@ -29,6 +29,7 @@ class BuildTest(unittest.TestCase):
             {"PERSON_ID": 1, "DISPLAY_FIRST_LAST": "Star Guy", "DISPLAY_LAST_COMMA_FIRST": "Guy, Star", "FROM_YEAR": "2000", "TO_YEAR": "2001", "GAMES_PLAYED_FLAG": "Y"},
             {"PERSON_ID": 2, "DISPLAY_FIRST_LAST": "Bench Guy", "DISPLAY_LAST_COMMA_FIRST": "Guy, Bench", "FROM_YEAR": "2000", "TO_YEAR": "2000", "GAMES_PLAYED_FLAG": "Y"},
             {"PERSON_ID": 3, "DISPLAY_FIRST_LAST": "Never Played", "DISPLAY_LAST_COMMA_FIRST": "Played, Never", "FROM_YEAR": "2000", "TO_YEAR": "2000", "GAMES_PLAYED_FLAG": "N"},
+            {"PERSON_ID": 4, "DISPLAY_FIRST_LAST": "Missing Data", "DISPLAY_LAST_COMMA_FIRST": "Data, Missing", "FROM_YEAR": "2010", "TO_YEAR": "2010", "GAMES_PLAYED_FLAG": "Y"},
         ]
         (raw / "players.json").write_text(json.dumps(players))
         (raw / "draft.json").write_text(json.dumps([
@@ -61,7 +62,18 @@ class BuildTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_skips_players_without_games(self):
-        self.assertEqual(sorted(self.by), [1, 2])
+        self.assertEqual(sorted(self.by), [1, 2, 4])
+
+    def test_missing_career_loaded_but_never_in_prompts(self):
+        p = self.by[4]
+        self.assertFalse(p.has_career)
+        self.assertEqual((p.name, p.first, p.last, p.from_year, p.to_year), ("Missing Data", "Missing", "Data", 2010, 2010))
+        self.assertEqual((p.seasons, p.stints, p.career), ([], [], {}))
+        self.assertTrue(self.by[1].has_career)
+        prompts = build.build_prompts(self.players)
+        self.assertTrue(prompts)
+        for pr in prompts:
+            self.assertNotIn(4, {m.pid for m in pr["m"]}, pr["t"])
 
     def test_tot_row_used_for_season_not_double_counted(self):
         s = [x for x in self.by[1].seasons if x.year == 2001]

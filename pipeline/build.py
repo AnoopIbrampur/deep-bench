@@ -85,6 +85,7 @@ class Player:
     draft: dict | None = None
     has_awards: bool = False
     fame: float = 0.0
+    has_career: bool = False
 
     @property
     def franchises(self) -> set[int]:
@@ -110,9 +111,8 @@ def load_players(raw: Path = RAW) -> list[Player]:
             continue
         pid = row["PERSON_ID"]
         f = raw / "career" / f"{pid}.json"
-        if not f.exists():
-            continue
-        c = json.loads(f.read_text())
+        has_career = f.exists()
+        c = json.loads(f.read_text()) if has_career else {"seasons": [], "career": []}
         name = row["DISPLAY_FIRST_LAST"].strip()
         last_comma = row["DISPLAY_LAST_COMMA_FIRST"]
         if "," in last_comma:
@@ -120,6 +120,7 @@ def load_players(raw: Path = RAW) -> list[Player]:
         else:
             first, last = "", last_comma.strip()
         p = Player(pid, name, first, last, int(row["FROM_YEAR"]), int(row["TO_YEAR"]))
+        p.has_career = has_career
         by_season = defaultdict(list)
         for s in c["seasons"]:
             by_season[s["SEASON_ID"]].append(s)
@@ -195,6 +196,7 @@ def season_hit(p: Player, test, min_gp: int = 40) -> bool:
 
 
 def build_prompts(players: list[Player]) -> list[dict]:
+    players = [p for p in players if p.has_career]  # no-career players are never prompt members
     prompts: list[dict] = []
     seen_text = set()
 
@@ -455,6 +457,7 @@ def main() -> int:
     awards = sum(p.has_awards for p in players)
     summary = {
         "players": len(players),
+        "players_with_career": sum(p.has_career for p in players),
         "players_with_awards": awards,
         "prompts": len(prompts),
         "dropped": len(dropped),
