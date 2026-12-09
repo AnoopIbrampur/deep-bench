@@ -238,6 +238,35 @@ footer a { color: var(--muted); }
 .arow .res.done { color: var(--mint); font-weight: 650; }
 .arow .res.play { color: var(--pulse); font-weight: 560; }
 
+.shots-wrap { margin-top: 18px; }
+.shots-wrap[hidden] { display: none; }
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.shot {
+  display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; min-width: 0;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+  opacity: 0; transform: translateY(8px);
+  transition: opacity .42s cubic-bezier(.2,.9,.3,1), transform .42s cubic-bezier(.2,.9,.3,1), border-color .24s;
+}
+.shot.in { opacity: 1; transform: none; }
+.shot.hot { border-color: var(--pulse); box-shadow: inset 3px 0 0 var(--g2); }
+.shot svg { flex: none; image-rendering: pixelated; }
+.shot .who { flex: 1; min-width: 0; }
+.shot .nm { font-size: 15px; font-weight: 600; display: flex; gap: 8px; align-items: center; min-width: 0; }
+.shot .nt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.shot .chip { font: 500 11px var(--mono); color: #9fb6cc; background: none; text-transform: none; letter-spacing: normal; border: 1px solid #2c4560; border-radius: 5px; padding: 0 6px; flex: none; }
+.shot .st { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shot .pts { font: 500 16px var(--mono); color: var(--muted); flex: none; }
+.shot.deep .pts { color: #5b84ff; }
+.shot.bench .pts { color: #34d399; }
+.shot.rotation .pts { color: #fbbf24; }
+.shot.star .pts { color: #fb923c; }
+/* Two columns leave the name ~90px; the years chip would truncate it, so it shows only in one column. */
+@media (min-width: 561px) {
+  .shot .chip { display: none; }
+}
+@media (max-width: 560px) {
+  .shots { grid-template-columns: 1fr; }
+}
 @media (max-width: 560px) {
   main { padding: 20px 14px 48px; }
   .card { padding: 20px; }
@@ -256,5 +285,6 @@ footer a { color: var(--muted); }
 }
 @media (prefers-reduced-motion: reduce) {
   .rail .slot.pre, .rail .slot.out { transform: none; }
+  .shot { opacity: 1; transform: none; }
   * { animation: none !important; transition: none !important; }
 }

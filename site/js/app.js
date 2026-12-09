@@ -3,7 +3,7 @@ import { scoreAnswer, band } from "./score.js";
 import { localDayNumber, promptsForDay, dateForDay, archiveDays, PER_DAY } from "./daily.js";
 import { shareText, LEGEND } from "./share.js";
 import { summarize } from "./stats.js";
-import { createStage, reelNames, REEL_MS } from "./jumbotron.js";
+import { createStage, reelNames, REEL_MS, spriteSVG, SKIN } from "./jumbotron.js";
 
 const SHOT_CLOCK = 24;
 const KEY = "deepbench:v1";
@@ -45,6 +45,7 @@ const setState = (s) => save(current.storageKey, s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fameOf = (id) => players[id][1];
 const years = (id) => (players[id][2] === players[id][3] ? `${players[id][2]}` : `${players[id][2]}–${players[id][3]}`);
+const JERSEY = { deep: "#5b84ff", bench: "#34d399", rotation: "#fbbf24", star: "#fb923c", miss: "#475569" };
 const total = (answers) => answers.reduce((s, a) => s + a.points, 0);
 
 function toast(msg) {
@@ -129,6 +130,22 @@ function renderIntro() {
   bindGo();
 }
 
+// One "Your shots" row. Static rows are already visible (`in`); animated ones get `in` after landing.
+function shotRow(a, k, isHot, isStatic) {
+  const b = band(a.points);
+  const hasId = a.id !== null && a.id !== undefined;
+  const name = hasId ? esc(a.name || players[a.id][0])
+    : a.how === "pass" ? "Passed" : a.how === "timeout" ? "Shot clock" : esc(a.typed || "");
+  const chip = hasId ? `<span class="chip">${years(a.id)}</span>` : "";
+  const q = a.q || (todays[k] && todays[k].t) || "";
+  const pts = a.points > 0 ? `+${a.points}` : "0";
+  return `<div class="shot ${b}${isStatic ? " in" : ""}${isHot ? " hot" : ""}">
+      ${spriteSVG(JERSEY[b], SKIN[k % 4])}
+      <div class="who"><div class="nm"><span class="nt">${name}</span>${chip}</div><div class="st">Q${k + 1} · ${esc(q)}</div></div>
+      <span class="pts">${pts}</span>
+    </div>`;
+}
+
 function renderQuestion(s) {
   const i = s.answers.length;
   const pr = todays[i];
@@ -168,6 +185,10 @@ function renderQuestion(s) {
       </form>
       <div class="hint" id="hint"></div>
       <button class="pass" id="pass" type="button">Pass</button>
+      <section class="shots-wrap" id="shots-wrap"${s.answers.length ? "" : " hidden"}>
+        <p class="eyebrow">Your shots</p>
+        <div class="shots" id="shots">${s.answers.map((a, k) => shotRow(a, k, k === s.answers.length - 1, true)).join("")}</div>
+      </section>
     </section>`;
   stage = createStage(app.querySelector(".arena canvas"), { reduceMotion: reducedMotion() });
   stage.setTicker(`${CATS[pr.c] || pr.c} · ${pr.t}`.toUpperCase());
@@ -294,6 +315,7 @@ function countUp(el, to, ms) {
 
 function showResult(a, last, pr, newTotal) {
   const d = describe(a);
+  const shotIdx = getState().answers.length - 1;
   const miss = a.how !== "fit";
   // No suspense for a pass or a timeout: there was no shot to wait on.
   const instant = a.how === "pass" || a.how === "timeout" || reducedMotion();
@@ -338,6 +360,14 @@ function showResult(a, last, pr, newTotal) {
     );
     const cu = slot.querySelector(".cu");
     if (cu) countUp(cu, a.points, 600);
+    const shots = document.getElementById("shots");
+    if (shots) {
+      shots.querySelectorAll(".shot.hot").forEach((r) => r.classList.remove("hot"));
+      shots.insertAdjacentHTML("beforeend", shotRow(a, shotIdx, true, false));
+      const nr = shots.lastElementChild;
+      document.getElementById("shots-wrap").hidden = false;
+      requestAnimationFrame(() => requestAnimationFrame(() => nr.classList.add("in")));
+    }
     // Focus arrives with the verdict, so a quick double Enter can't skip past it. Clicking works any time.
     next.focus();
   };
