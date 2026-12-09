@@ -5,7 +5,7 @@ exist, so it can be stopped and restarted at any time.
 
   python pipeline/fetch.py index     # all players + draft history (2 calls)
   python pipeline/fetch.py career    # playercareerstats, one call per player
-  python pipeline/fetch.py awards    # playerawards, players with >=200 career GP
+  python pipeline/fetch.py awards    # playerawards, one call per player
 """
 import json
 import sys
@@ -79,13 +79,6 @@ def player_ids() -> list[int]:
     return [p["PERSON_ID"] for p in players if p.get("GAMES_PLAYED_FLAG") == "Y"]
 
 
-def career_gp(pid: int) -> int:
-    f = RAW / "career" / f"{pid}.json"
-    if not f.exists():
-        return 0
-    c = json.loads(f.read_text())["career"]
-    return (c[0].get("GP") or 0) if c else 0
-
 
 if __name__ == "__main__":
     RAW.mkdir(parents=True, exist_ok=True)
@@ -95,5 +88,4 @@ if __name__ == "__main__":
     if cmd in ("career", "all"):
         run_per_player("career", player_ids(), career)
     if cmd in ("awards", "all"):
-        ids = [i for i in player_ids() if career_gp(i) >= 200]
-        run_per_player("awards", ids, awards)
+        run_per_player("awards", player_ids(), awards)
