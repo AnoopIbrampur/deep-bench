@@ -66,11 +66,21 @@ def parse_birth(s) -> str | None:
 
 # ---------- fetch ----------
 
+def save_teams(raw: Path = SCOUT_RAW) -> None:
+    """Copy nba_api's bundled team list (ids, abbreviations, names) into raw/, so build() needs no nba_api."""
+    from nba_api.stats.static import teams as static_teams
+
+    rows = [{"id": t["id"], "abbreviation": t["abbreviation"], "full_name": t["full_name"]}
+            for t in static_teams.get_teams()]
+    save(raw / "teams.json", sorted(rows, key=lambda t: t["id"]))
+
+
 def fetch() -> None:
     from nba_api.stats.endpoints import commonteamroster, leaguestandingsv3
 
     season = season_for(date.today())
     SCOUT_RAW.mkdir(parents=True, exist_ok=True)
+    save_teams()
     st = leaguestandingsv3.LeagueStandingsV3(season=season, timeout=60)
     save(SCOUT_RAW / "standings.json", st.get_normalized_dict()["Standings"])
     print(f"standings saved ({season})")
@@ -175,14 +185,13 @@ def dumps(obj) -> str:
 # ---------- build ----------
 
 def load_raw(raw: Path = SCOUT_RAW) -> tuple[dict, list[tuple[str, list[dict]]], str]:
-    from nba_api.stats.static import teams as static_teams
-
-    abbr = {t["id"]: t["abbreviation"] for t in static_teams.get_teams()}
+    static = json.loads((raw / "teams.json").read_text())  # written by fetch() via save_teams()
+    abbr = {t["id"]: t["abbreviation"] for t in static}
     standings = json.loads((raw / "standings.json").read_text())
     teams = {abbr[int(r["TeamID"])]: [f"{r['TeamCity']} {r['TeamName']}".strip(), r["Conference"], r["Division"]]
              for r in standings}
     # full_name from the static list is the canonical display name
-    full = {t["abbreviation"]: t["full_name"] for t in static_teams.get_teams()}
+    full = {t["abbreviation"]: t["full_name"] for t in static}
     for a in teams:
         teams[a][0] = full.get(a, teams[a][0])
     rosters, newest = [], 0.0

@@ -142,12 +142,14 @@ class CompileTest(unittest.TestCase):
 
 class ByteStabilityTest(unittest.TestCase):
     def test_build_twice_identical(self):
-        from nba_api.stats.static import teams as st
         tmp = Path(tempfile.mkdtemp())
         raw, out = tmp / "raw", tmp / "out"
         (raw / "rosters").mkdir(parents=True)
         out.mkdir()
-        real = sorted(st.get_teams(), key=lambda t: t["id"])
+        # synthetic stand-in for the teams.json that fetch() copies from nba_api (CI has no nba_api)
+        real = [{"id": 1610612700 + i, "abbreviation": f"T{i:02d}", "full_name": f"Team {i}",
+                 "city": f"City {i}", "nickname": f"Nick {i}"} for i in range(30)]
+        (raw / "teams.json").write_text(json.dumps(real))
         standings = [{"TeamID": t["id"], "TeamCity": t["city"], "TeamName": t["nickname"],
                       "Conference": DIVS[i // 5][0], "Division": DIVS[i // 5][1]} for i, t in enumerate(real)]
         (raw / "standings.json").write_text(json.dumps(standings))
