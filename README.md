@@ -75,9 +75,9 @@ can't sneak through.
 player's team, conference, division, position, height, birth date and jersey number
 (525 players on 2026-12-09). Any of them can be guessed, with suggestions as you type.
 
-**The mystery player** is drawn from the 150 best-known current players, ranked by
-the same fame score Deep Cuts uses, in a fixed two-year schedule that uses the
-whole pool before repeating. A 30-player preseason pack fills the archive at launch.
+**The mystery player** can be any current player with complete data (523 of 525), in a
+fixed, randomised two-year schedule that uses everyone before anyone repeats, so some days
+are superstars and some are deep bench. A 30-player preseason pack fills the archive at launch.
 
 **Clues.** Team, conference and division either match or don't. Position is close
 when it shares a letter (G, F, C). Height, age and number are close within 2, with

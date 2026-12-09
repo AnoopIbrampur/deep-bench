@@ -653,7 +653,7 @@ function renderHow() {
         ${ex("miss", "6-3<span class=\"arr\">↑</span>", "Mystery player is taller")}
         ${ex("miss", "Cen", "No match")}
       </div>
-      <p class="muted">Age is on the puzzle's date. Any current NBA player can be guessed; the mystery player is one of the league's 150 best-known players.</p>
+      <p class="muted">Age is on the puzzle's date. Any current NBA player can be guessed, and any of them can be the mystery player, from superstars to the end of the bench.</p>
       <p class="muted">A game clock counts the time you spend on the page. It only appears in your share text.</p>
       <div class="row" style="margin-top:8px"><button class="btn" id="back" type="button">Back to today</button></div>
     </section>`;
