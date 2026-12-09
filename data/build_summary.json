@@ -1,0 +1,22 @@
+{
+  "players": 5187,
+  "players_with_career": 5186,
+  "players_with_awards": 5187,
+  "prompts": 646,
+  "dropped": 604,
+  "by_category": {
+    "awards": 11,
+    "career": 13,
+    "college": 42,
+    "draft": 13,
+    "draft-team": 30,
+    "era": 9,
+    "name": 52,
+    "season": 14,
+    "team": 30,
+    "team-era": 179,
+    "team-season": 70,
+    "titles": 17,
+    "two-teams": 166
+  }
+}
