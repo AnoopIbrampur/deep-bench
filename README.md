@@ -46,6 +46,12 @@ stats.nba.com ──fetch.py──▶ data/raw/ (one JSON per player, resumable,
   index.html = hub · cuts/ = Deep Cuts · scout/ = Scouting Report · crossover/ = Crossover · squads/ = Squads
 ```
 
+**Who counts.** The lists lean generous. A college prompt takes anyone who went there,
+drafted or not. A season counts for every decade it touches (1999–00 is both the 1990s and
+the 2000s), while a title counts for the year it was won. Nicknames, old names and short first
+names ("Penny Hardaway", "Ron Artest", "Steph Curry") all match. ABA seasons don't count, and
+prompts about the four ex-ABA franchises say so.
+
 **Fame score.** Every player gets a percentile blend of career games (25%),
 points (25%), minutes (10%; for pre-1951 players, whose minutes weren't
 recorded, games stand in) and hardware (40%): All-Star picks, All-NBA teams,
