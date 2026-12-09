@@ -57,7 +57,7 @@ FRANCHISES = {
     1610612763: ("Memphis Grizzlies", "incl. Vancouver Grizzlies"),
     1610612764: ("Washington Wizards", "incl. Bullets & Chicago Packers/Zephyrs"),
     1610612765: ("Detroit Pistons", "incl. Fort Wayne Pistons"),
-    1610612766: ("Charlotte Hornets", "incl. Charlotte Bobcats"),
+    1610612766: ("Charlotte Hornets", "incl. the 1988–2002 Hornets & Charlotte Bobcats"),
 }
 
 
@@ -135,6 +135,9 @@ def load_players(raw: Path = RAW) -> list[Player]:
             for r in rows:
                 if r["TEAM_ID"] != 0:
                     p.stints.append((year, r["TEAM_ID"], r))
+        if p.seasons:  # the index's FROM/TO years are wrong for a few players; trust the seasons
+            p.from_year = p.seasons[0].year
+            p.to_year = p.seasons[-1].year
         p.career = c["career"][0] if c["career"] else {}
         af = raw / "awards" / f"{pid}.json"
         if af.exists():
@@ -489,6 +492,13 @@ def refresh(players: list[Player], old_players: list[list], old_prompts: list[di
     return rows, out
 
 
+def write_meta(out: Path) -> None:
+    """Stamp when the stats were fetched (the player index is re-fetched on every refresh)."""
+    import datetime
+    fetched = datetime.date.fromtimestamp((RAW / "players.json").stat().st_mtime).isoformat()
+    (out / "meta.json").write_text(json.dumps({"statsAsOf": fetched}) + "\n")
+
+
 def run_refresh(out: Path) -> int:
     paths = {n: out / f"{n}.json" for n in ("players", "prompts", "schedule")}
     missing = [str(f) for f in paths.values() if not f.exists()]
@@ -508,6 +518,7 @@ def run_refresh(out: Path) -> int:
     paths["players"].write_text(json.dumps(rows, separators=(",", ":"), ensure_ascii=False))
     paths["prompts"].write_text(json.dumps(prompts, separators=(",", ":"), ensure_ascii=False))
     # schedule.json is deliberately left untouched
+    write_meta(out)
     fame_changed = sum(1 for o, n in zip(old_players, rows) if o[1] != n[1])
     answers_changed = sum(1 for o, n in zip(old_prompts, prompts) if len(o["a"]) != len(n["a"]))
     print(f"refresh: {len(rows)} players ({len(rows) - len(old_players)} new), "
@@ -538,6 +549,7 @@ def main() -> int:
         [{"t": pr["t"], "c": pr["c"], "a": sorted(key[p.pid] for p in pr["m"])} for pr in prompts],
         separators=(",", ":"), ensure_ascii=False))
     (out / "schedule.json").write_text(json.dumps(make_schedule(prompts), separators=(",", ":")))
+    write_meta(out)
     cats = Counter(pr["c"] for pr in prompts)
     awards = sum(p.has_awards for p in players)
     summary = {
