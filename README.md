@@ -67,6 +67,10 @@ Full build from stats.nba.com on 2026-12-09 (regular season, 1946–47 to 2026�
 - **5,187** players who appeared in an NBA game. All are recognised by name.
 - **5,186** have full career stats. The one gap is Corey Williams (1992–93):
   stats.nba.com returns an error for him, so he's matchable but counts toward no prompt.
+- **21** of those (mostly recent two-way players) have no regular-season rows at
+  stats.nba.com yet. They're recognised by name but can't be an answer until they appear.
+- Every player's season-by-season games add up to their career total, with **0 mismatches**.
+  Year ranges come from the seasons themselves, because the index's ranges were off for 23 players.
 - **5,187** have award histories (All-Star, All-NBA, MVP, titles, Hall of Fame…).
 - **646** prompts passed validation (25+ valid answers and a real fame spread);
   604 candidates were dropped. Counts by type are in `data/build_summary.json`.
