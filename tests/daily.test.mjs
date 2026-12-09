@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { localDayNumber, promptsForDay, dateKey } from "../site/js/daily.js";
+import { localDayNumber, promptsForDay, dateKey, dateForDay, archiveDays } from "../site/js/daily.js";
 
 test("launch day is puzzle 1, uses local date", () => {
   assert.equal(localDayNumber(new Date(2026, 11, 9, 0, 1)), 1);
@@ -35,4 +35,18 @@ test("no repeats within a cycle", () => {
 
 test("next cycle reshuffles", () => {
   assert.notDeepEqual(promptsForDay(1, 70), promptsForDay(11, 70));
+});
+
+test("dateForDay is local midnight and inverts localDayNumber", () => {
+  const d1 = dateForDay(1);
+  assert.deepEqual([d1.getFullYear(), d1.getMonth(), d1.getDate(), d1.getHours(), d1.getMinutes()], [2026, 11, 9, 0, 0]);
+  assert.equal(dateKey(dateForDay(3)), "2026-12-11");
+  assert.equal(dateKey(dateForDay(24)), "2027-01-01"); // month/year rollover
+  for (const n of [1, 2, 23, 24, 100, 366, 730]) assert.equal(localDayNumber(dateForDay(n)), n);
+});
+
+test("archiveDays lists past days, newest first", () => {
+  assert.deepEqual(archiveDays(1), []);
+  assert.deepEqual(archiveDays(2), [1]);
+  assert.deepEqual(archiveDays(5), [4, 3, 2, 1]);
 });

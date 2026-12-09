@@ -11,6 +11,18 @@ export function localDayNumber(date = new Date()) {
   return Math.floor((today - start) / 86400000) + 1;
 }
 
+// Local-midnight Date for puzzle `n` (1-based). Pure: no clock involved.
+export function dateForDay(n) {
+  return new Date(LAUNCH[0], LAUNCH[1] - 1, LAUNCH[2] + n - 1);
+}
+
+// Past real puzzle numbers, newest first: today-1 down to 1. Empty on launch day.
+export function archiveDays(today) {
+  const out = [];
+  for (let n = today - 1; n >= 1; n--) out.push(n);
+  return out;
+}
+
 export function dateKey(date = new Date()) {
   const m = String(date.getMonth() + 1).padStart(2, "0");
   const d = String(date.getDate()).padStart(2, "0");
