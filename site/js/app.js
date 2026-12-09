@@ -63,7 +63,12 @@ function stopTimer() {
 function render() {
   stopTimer();
   setNav("play");
-  const s = getState();
+  let s = getState();
+  const stale = s.answers.some((a, k) => a.q && todays[k] && a.q !== todays[k].t);
+  if (stale && s.answers.length < todays.length) {
+    s = { answers: [], startedAt: null }; // puzzle data changed mid-game: start fresh
+    setState(s);
+  }
   if (s.answers.length >= todays.length) return renderBox(s);
   if (s.answers.length === 0 && !s.startedAt) return renderIntro();
   return renderQuestion(s);
@@ -148,6 +153,7 @@ function renderQuestion(s) {
     finished = true;
     stopTimer();
     const st = getState();
+    answer.q = pr.t;
     st.answers.push(answer);
     st.startedAt = null;
     setState(st);
@@ -233,7 +239,7 @@ function boxRow(pr, a) {
   const ans = a.id !== null && a.id !== undefined
     ? `<span class="a">${esc(players[a.id][0])}</span>${a.how === "wrong" ? ` <span class="muted">(doesn't fit)</span>` : ""}`
     : `<span class="a none">${a.how === "pass" ? "pass" : a.typed ? esc(a.typed) : "no answer"}</span>`;
-  return `<tr class="${band(a.points)}"><td><div class="q">${esc(pr.t)}</div>${ans}</td><td class="pts">${a.points}</td></tr>`;
+  return `<tr class="${band(a.points)}"><td><div class="q">${esc(a.q || pr.t)}</div>${ans}</td><td class="pts">${a.points}</td></tr>`;
 }
 
 function statsHTML() {
