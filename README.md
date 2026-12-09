@@ -74,9 +74,12 @@ Full build from stats.nba.com on 2026-12-09 (regular season, 1946â€“47 to 2026â€
   Jordan, Wilt and LeBron; title and MVP counts; undrafted players; mid-season trades;
   franchise relocations; titles by franchise). All matched.
 
-**Staying current.** A nightly GitHub Action (`refresh.yml`, 09:30 UTC) re-fetches
-active players, recomputes fame and answer lists, and redeploys. It never adds,
-drops or reorders prompts, so a day's puzzle can't change under you.
+**Staying current.** `scripts/refresh-local.sh` re-fetches every active player
+(~520), recomputes fame and answer lists, runs the tests, and commits and pushes,
+which redeploys the site. It never adds, drops or reorders prompts, so a day's puzzle can't
+change under you. It runs locally because stats.nba.com times out when called from
+GitHub-hosted runners (tested 2026-12-09). The `refresh.yml` workflow is kept as a
+manual-only fallback.
 
 ## Credits
 
