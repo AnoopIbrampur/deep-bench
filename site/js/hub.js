@@ -6,6 +6,7 @@ import { summarize } from "./stats.js";
 import { scoutStatus, summarizeScout, MAX_GUESSES } from "./scoutcore.js";
 import { crossoverStatus, sanitizeState, summarizeCrossover, SHOTS } from "./crossovercore.js";
 import { squadsStatus, summarizeSquads, MISTAKES } from "./squadscore.js";
+import { perfectStatus, summarizePerfect, sanitizeState as sanitizePerfect, ROUNDS } from "./perfectcore.js";
 
 const KEY = "deepbench:v1";
 const TICKER = "DEEP BENCH · DAILY BASKETBALL GAMES · NEW PUZZLES AT MIDNIGHT";
@@ -48,6 +49,15 @@ export const GAMES = [
     skin: SKIN[3],
     blurb: "Sixteen players, four hidden links. Sort them into groups of four before you make four mistakes.",
   },
+  {
+    id: "perfect",
+    title: "Perfect Season",
+    live: true,
+    href: "perfect/",
+    jersey: "#f87171",
+    skin: SKIN[1],
+    blurb: "Five spins, five legends. Draft a lineup and see if it can go 82-0.",
+  },
 ];
 
 export function dateTag(date = new Date()) {
@@ -78,6 +88,10 @@ export function crossoverMeta(today, streak = 0) {
 
 export function squadsMeta(today, streak = 0) {
   return `#${today} · ${MISTAKES} mistakes · about 3 min` + (streak > 0 ? ` · streak ${streak}` : "");
+}
+
+export function perfectMeta(today, streak = 0) {
+  return `#${today} · ${ROUNDS} picks · about 3 min` + (streak > 0 ? ` · streak ${streak}` : "");
 }
 
 export function liveCount(games = GAMES) {
@@ -117,6 +131,13 @@ const VIEWS = {
     st: squadsStatus(load(`deepbench:squads:v1:day:${today}`, null)),
     meta: squadsMeta(today, summarizeSquads(load("deepbench:squads:v1:history", {}) || {}, today).streak),
   }),
+  perfect: (today) => {
+    const raw = load(`deepbench:perfect:v1:day:${today}`, null);
+    return {
+      st: perfectStatus(raw ? sanitizePerfect(raw) : null),
+      meta: perfectMeta(today, summarizePerfect(load("deepbench:perfect:v1:history", {}) || {}, today).streak),
+    };
+  },
 };
 
 function cardHTML(g, i, today) {

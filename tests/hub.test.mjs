@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cutsStatus, cutsMeta, scoutMeta, crossoverMeta, squadsMeta, dateTag, clockLine, liveCount, GAMES } from "../site/js/hub.js";
+import { cutsStatus, cutsMeta, scoutMeta, crossoverMeta, squadsMeta, perfectMeta, dateTag, clockLine, liveCount, GAMES } from "../site/js/hub.js";
 
 test("cutsStatus: no state is New today / Play", () => {
   assert.deepEqual(cutsStatus(null, 7), { pill: "New today", button: "Play" });
@@ -48,12 +48,23 @@ test("Crossover is live and linked", () => {
   assert.equal(crossoverMeta(4, 3), "#4 · 9 shots · about 4 min · streak 3");
 });
 
-test("Squads is live and linked; four games tonight", () => {
+test("Squads is live and linked", () => {
   const g = GAMES.find((x) => x.id === "squads");
   assert.equal(g.live, true);
   assert.equal(g.href, "squads/");
-  assert.equal(liveCount(), 4);
-  assert.equal(clockLine(liveCount()), "TONIGHT · 4 GAMES");
   assert.equal(squadsMeta(2, 0), "#2 · 4 mistakes · about 3 min");
   assert.equal(squadsMeta(2, 1), "#2 · 4 mistakes · about 3 min · streak 1");
+});
+
+test("Perfect Season is live and linked; five games tonight", () => {
+  const g = GAMES.find((x) => x.id === "perfect");
+  assert.equal(g.live, true);
+  assert.equal(g.href, "perfect/");
+  assert.equal(g.title, "Perfect Season");
+  assert.equal(g.blurb, "Five spins, five legends. Draft a lineup and see if it can go 82-0.");
+  assert.equal(liveCount(), 5);
+  assert.equal(clockLine(liveCount()), "TONIGHT · 5 GAMES");
+  assert.equal(perfectMeta(3, 0), "#3 · 5 picks · about 3 min");
+  assert.equal(perfectMeta(3, 2), "#3 · 5 picks · about 3 min · streak 2");
+  assert.equal(new Set(GAMES.map((x) => x.id)).size, GAMES.length);
 });
