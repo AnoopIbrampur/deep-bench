@@ -6,6 +6,10 @@
 //  - a last name alone counts only if exactly one player in history has it
 //  - one typo is forgiven for names of 5+ letters, two for 10+, when the closest
 //    full name is unambiguous
+//  - well-known nicknames ("Penny Hardaway") and short first names ("Cam", "Steph")
+//    count when exactly one player fits
+
+import { ALIASES, FIRST_NAMES } from "./aliases.js";
 
 const SUFFIXES = new Set(["jr", "sr", "ii", "iii", "iv", "v"]);
 
@@ -67,7 +71,25 @@ export function buildIndex(players) {
     if (!byLast.has(l)) byLast.set(l, new Set());
     byLast.get(l).add(p.id);
   }
-  return { byFull, byLast, fullNames: [...byFull.keys()] };
+  const aliases = new Map();
+  for (const [from, to] of Object.entries(ALIASES)) aliases.set(normalize(from), [].concat(to).map(normalize));
+  return { byFull, byLast, aliases, fullNames: [...byFull.keys()] };
+}
+
+// "cam johnson" -> "cameron johnson": same last name, first names that are short for each other.
+function sameFirst(a, b) {
+  if (a === b) return true;
+  const [s, l] = a.length < b.length ? [a, b] : [b, a];
+  return (s.length >= 3 && l.startsWith(s)) || FIRST_NAMES.some((g) => g.includes(a) && g.includes(b));
+}
+function shortNames(index, q) {
+  const [first, ...rest] = q.split(" ");
+  if (!rest.length) return [];
+  const tail = rest.join(" ");
+  return index.fullNames.filter((n) => {
+    const i = n.indexOf(" ");
+    return i > 0 && n.slice(i + 1) === tail && sameFirst(first, n.slice(0, i));
+  });
 }
 
 // Returns {ids, how} where ids are every player the text could mean,
@@ -77,11 +99,19 @@ export function resolve(index, text) {
   if (!q) return { ids: [], how: "empty" };
   if (index.byFull.has(q)) return { ids: index.byFull.get(q), how: "exact" };
 
+  const alias = index.aliases.get(q);
+  const named = alias ? alias.flatMap((n) => index.byFull.get(n) || []) : [];
+  if (named.length) return { ids: named, how: "alias" };
+
   if (!q.includes(" ")) {
     const set = index.byLast.get(q);
     if (set && set.size === 1) return { ids: [...set], how: "last-name" };
     if (set && set.size > 1) return { ids: [], how: "ambiguous" };
   }
+
+  const short = shortNames(index, q);
+  if (short.length === 1) return { ids: index.byFull.get(short[0]), how: "short-name" };
+  if (short.length > 1) return { ids: [], how: "ambiguous" };
 
   const cap = allowedTypos(q.replace(/ /g, "").length);
   if (cap === 0) return { ids: [], how: "unknown" };
