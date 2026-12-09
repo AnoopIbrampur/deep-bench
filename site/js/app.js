@@ -15,7 +15,13 @@ const CATS = {
   "team-season": "Franchise · season", career: "Career", name: "Name game", awards: "Hardware", titles: "Rings",
 };
 
-let players, prompts, index, day, todays;
+let players, prompts, schedule, index, day, todays;
+
+// The build writes a balanced 2-year schedule; past its end, fall back to a seeded walk.
+function todaysPrompts(d) {
+  if (schedule && d >= 1 && d <= schedule.length) return schedule[d - 1];
+  return promptsForDay(d, prompts.length, Math.min(PER_DAY, prompts.length));
+}
 let timer = null;
 
 // ---------------------------------------------------------------- storage
@@ -336,11 +342,13 @@ function bindGo() {
 // ---------------------------------------------------------------- boot
 async function boot() {
   try {
-    const [p, q] = await Promise.all([
+    const [p, q, sch] = await Promise.all([
       fetch("data/players.json").then((r) => r.json()),
       fetch("data/prompts.json").then((r) => r.json()),
+      fetch("data/schedule.json").then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ]);
     players = p;
+    schedule = sch;
     prompts = q.map((x) => ({ ...x, answers: x.a }));
   } catch {
     app.innerHTML = `<section class="card"><h2>Couldn't load the roster</h2><p>Check your connection and refresh.</p></section>`;
@@ -348,8 +356,7 @@ async function boot() {
   }
   index = buildIndex(players.map((pl, id) => ({ id, name: pl[0] })));
   day = localDayNumber();
-  const perDay = Math.min(PER_DAY, prompts.length);
-  todays = promptsForDay(day, prompts.length, perDay).map((k) => prompts[k]);
+  todays = todaysPrompts(day).map((k) => prompts[k]);
   document.getElementById("puzzle-tag").textContent = `#${day}`;
   document.querySelectorAll(".nav button").forEach((b) => (b.onclick = () => go(b.dataset.view)));
   render();
