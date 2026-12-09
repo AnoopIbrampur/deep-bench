@@ -7,7 +7,7 @@ import { createStage, reelNames, REEL_MS, spriteSVG, SKIN } from "./jumbotron.js
 
 const SHOT_CLOCK = 24;
 const KEY = "deepbench:v1";
-const SITE_URL = "https://anoopibrampur.github.io/deep-bench/";
+const SITE_URL = "https://anoopibrampur.github.io/deep-bench/cuts/";
 
 const app = document.getElementById("app");
 const CATS = {
@@ -612,13 +612,13 @@ function route() {
 async function boot() {
   try {
     const [p, q, sch, pre] = await Promise.all([
-      fetch("data/players.json").then((r) => r.json()),
-      fetch("data/prompts.json").then((r) => r.json()),
-      fetch("data/schedule.json").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(new URL("../data/players.json", import.meta.url)).then((r) => r.json()),
+      fetch(new URL("../data/prompts.json", import.meta.url)).then((r) => r.json()),
+      fetch(new URL("../data/schedule.json", import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       // optional: a failed preseason fetch only hides the Preseason section
-      fetch("data/preseason.json").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(new URL("../data/preseason.json", import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ]);
-    fetch("data/meta.json").then((r) => (r.ok ? r.json() : {})).then((m) => { statsAsOf = m.statsAsOf || ""; }).catch(() => {});
+    fetch(new URL("../data/meta.json", import.meta.url)).then((r) => (r.ok ? r.json() : {})).then((m) => { statsAsOf = m.statsAsOf || ""; }).catch(() => {});
     players = p;
     schedule = sch;
     preseason = Array.isArray(pre) && pre.length && pre.every((d) => Array.isArray(d) && d.length) ? pre : null;
