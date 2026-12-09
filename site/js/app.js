@@ -154,6 +154,7 @@ function renderQuestion(s) {
     stopTimer();
     const st = getState();
     answer.q = pr.t;
+    if (answer.id !== null && answer.id !== undefined) answer.name = players[answer.id][0]; // survives a reorder of players.json
     st.answers.push(answer);
     st.startedAt = null;
     setState(st);
@@ -196,10 +197,10 @@ function renderQuestion(s) {
 
 function describe(a) {
   if (a.how === "fit") {
-    return { cls: "fit", who: `${esc(players[a.id][0])} <span class="muted" style="font-weight:400">${years(a.id)}</span>`,
+    return { cls: "fit", who: `${esc(a.name || players[a.id][0])} <span class="muted" style="font-weight:400">${years(a.id)}</span>`,
       why: a.points >= 90 ? `Deep cut. ${a.rank} of ${a.of} players who fit, ranked by fame.` : `${ordinal(a.rank)} most famous of ${a.of} players who fit.` };
   }
-  if (a.how === "wrong") return { cls: "miss", who: esc(players[a.id][0]), why: "Real player, but he doesn't fit this prompt." };
+  if (a.how === "wrong") return { cls: "miss", who: esc(a.name || players[a.id][0]), why: "Real player, but he doesn't fit this prompt." };
   if (a.how === "unknown") return { cls: "miss", who: esc(a.typed), why: "Shot clock ran out before that matched a player." };
   if (a.how === "pass") return { cls: "miss", who: "Passed", why: "No points this time." };
   return { cls: "miss", who: "Shot clock violation", why: "Time ran out." };
@@ -237,7 +238,7 @@ function recordHistory(s) {
 
 function boxRow(pr, a) {
   const ans = a.id !== null && a.id !== undefined
-    ? `<span class="a">${esc(players[a.id][0])}</span>${a.how === "wrong" ? ` <span class="muted">(doesn't fit)</span>` : ""}`
+    ? `<span class="a">${esc(a.name || players[a.id][0])}</span>${a.how === "wrong" ? ` <span class="muted">(doesn't fit)</span>` : ""}`
     : `<span class="a none">${a.how === "pass" ? "pass" : a.typed ? esc(a.typed) : "no answer"}</span>`;
   return `<tr class="${band(a.points)}"><td><div class="q">${esc(a.q || pr.t)}</div>${ans}</td><td class="pts">${a.points}</td></tr>`;
 }
