@@ -85,6 +85,17 @@ change under you. It runs locally because stats.nba.com times out when called fr
 GitHub-hosted runners (tested 2026-12-09). The `refresh.yml` workflow is kept as a
 manual-only fallback.
 
+On the maintainer's Mac it runs nightly at 6:00 via launchd
+(`scripts/com.deepbench.refresh.plist`; log at `~/Library/Logs/deep-bench-refresh.log`).
+To install it elsewhere:
+
+```bash
+sed -e "s|__REPO__|$PWD|" -e "s|__HOME__|$HOME|g" scripts/com.deepbench.refresh.plist > ~/Library/LaunchAgents/com.deepbench.refresh.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.deepbench.refresh.plist
+```
+
+To stop it: `launchctl bootout gui/$(id -u)/com.deepbench.refresh`.
+
 ## Credits
 
 Player data from stats.nba.com via [nba_api](https://github.com/swar/nba_api).
