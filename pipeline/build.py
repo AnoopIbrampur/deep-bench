@@ -409,7 +409,8 @@ DAY_SLOTS = ["team", "origin", "stats", "history", "team", "stats", "name"]
 
 def make_schedule(prompts: list[dict], days: int = 730, seed: int = 9) -> list[list[int]]:
     """Balanced daily schedule. Each group is dealt from its own shuffled deck,
-    reshuffled when exhausted, so a prompt never repeats until its group runs out."""
+    reshuffled when exhausted, so a prompt never repeats until its group runs out.
+    A day also avoids repeating a category when the decks allow it."""
     import random
 
     rnd = random.Random(seed)
@@ -419,25 +420,32 @@ def make_schedule(prompts: list[dict], days: int = 730, seed: int = 9) -> list[l
     fallback = list(range(len(prompts)))
     queues: dict[str, list[int]] = {g: [] for g in decks}
 
-    def draw(group: str, taken: set[int]) -> int:
+    def draw(group: str, taken: set[int], used: set[str]) -> int:
         if group not in decks:
             group = rnd.choice(sorted(decks))
         q = queues[group]
+        # Prefer a category not yet used today; skipped candidates stay queued.
         for _ in range(2):
             for k, idx in enumerate(q):
-                if idx not in taken:
+                if idx not in taken and prompts[idx]["c"] not in used:
                     return q.pop(k)
             q.extend(rnd.sample(decks[group], len(decks[group])))
+        # No fresh category available: accept any prompt not already taken today.
+        for k, idx in enumerate(q):
+            if idx not in taken:
+                return q.pop(k)
         choices = [i for i in fallback if i not in taken]
         return rnd.choice(choices)
 
     schedule = []
     for _ in range(days):
         taken: set[int] = set()
+        used: set[str] = set()
         day = []
         for g in DAY_SLOTS[: min(len(DAY_SLOTS), len(prompts))]:
-            idx = draw(g, taken)
+            idx = draw(g, taken, used)
             taken.add(idx)
+            used.add(prompts[idx]["c"])
             day.append(idx)
         rnd.shuffle(day)
         schedule.append(day)

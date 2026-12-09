@@ -189,6 +189,21 @@ class BuildTest(unittest.TestCase):
         names = [next(i for i in d if prompts[i]["c"] == "name") for d in sched[:3]]
         self.assertEqual(len(set(names)), 3)
 
+    def test_schedule_never_repeats_category_in_a_day(self):
+        mix = {"team": 10, "team-era": 8, "season": 6, "career": 6, "college": 5,
+               "draft": 5, "awards": 4, "era": 4, "name": 5}
+        cats = [c for c, n in mix.items() for _ in range(n)]
+        prompts = [{"t": str(i), "c": c} for i, c in enumerate(cats)]
+        sched = build.make_schedule(prompts, days=60)
+        self.assertEqual(len(sched), 60)
+        for day in sched:
+            dc = [prompts[i]["c"] for i in day]
+            self.assertEqual(len(dc), len(set(dc)), dc)
+            self.assertEqual(len(set(day)), 7)
+            groups = [build.GROUPS[c] for c in dc]
+            self.assertEqual(groups.count("team"), 2)
+            self.assertEqual(groups.count("name"), 1)
+
     def test_schedule_deterministic(self):
         prompts = [{"t": str(i), "c": c} for i, c in enumerate(["team", "draft", "career", "era", "name", "team", "season"] * 3)]
         self.assertEqual(build.make_schedule(prompts, 5), build.make_schedule(prompts, 5))
