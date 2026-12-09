@@ -3,6 +3,7 @@ import { scoreAnswer, band } from "./score.js";
 import { localDayNumber, promptsForDay, dateForDay, archiveDays, PER_DAY } from "./daily.js";
 import { shareText, LEGEND } from "./share.js";
 import { summarize } from "./stats.js";
+import { createStage, reelNames, REEL_MS } from "./jumbotron.js";
 
 const SHOT_CLOCK = 24;
 const KEY = "deepbench:v1";
@@ -27,6 +28,8 @@ function todaysPrompts(d) {
   return promptsForDay(d, prompts.length, Math.min(PER_DAY, prompts.length));
 }
 let timer = null;
+let stage = null; // the jumbotron on screen, if any
+let landing = null; // pending timeout that lands the rail's verdict with the board
 
 // ---------------------------------------------------------------- storage
 function load(k, fallback) {
@@ -63,9 +66,24 @@ function stopTimer() {
   timer = null;
 }
 
+function stopStage() {
+  if (stage) stage.stop();
+  stage = null;
+}
+
+// Every route/render starts from here so timers and stages never stack.
+function teardown() {
+  stopTimer();
+  stopStage();
+  clearTimeout(landing);
+  landing = null;
+}
+
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 // ---------------------------------------------------------------- views
 function render() {
-  stopTimer();
+  teardown();
   setNav(current.live ? "play" : "archive");
   let s = getState();
   const stale = s.answers.some((a, k) => a.q && todays[k] && a.q !== todays[k].t);
@@ -111,15 +129,6 @@ function renderIntro() {
   bindGo();
 }
 
-function clockHTML(left) {
-  const r = 28, c = 2 * Math.PI * r;
-  return `<div class="clock${left <= 5 ? " low" : ""}" id="clock" role="timer" aria-label="${left} seconds left">
-      <svg width="64" height="64" viewBox="0 0 64 64"><circle class="track" cx="32" cy="32" r="${r}" fill="none" stroke-width="5"/>
-      <circle class="bar" cx="32" cy="32" r="${r}" fill="none" stroke-width="5" stroke-linecap="round"
-        stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - left / SHOT_CLOCK)}"/></svg>
-      <span>${left}</span></div>`;
-}
-
 function renderQuestion(s) {
   const i = s.answers.length;
   const pr = todays[i];
@@ -128,6 +137,7 @@ function renderQuestion(s) {
     setState(s);
   }
   const left = () => Math.max(0, Math.ceil(SHOT_CLOCK - (Date.now() - s.startedAt) / 1000));
+  const runTotal = total(s.answers);
   const pips = todays.map((_, k) => `<span class="pip ${k < i ? "done" : k === i ? "on" : ""}"></span>`).join("");
   app.innerHTML = `
     <section class="card">
@@ -136,11 +146,21 @@ function renderQuestion(s) {
           <div class="pips" aria-label="Prompt ${i + 1} of ${todays.length}">${pips}</div>
           <p class="eyebrow" style="margin:10px 0 0">Prompt ${i + 1} of ${todays.length}</p>
         </div>
-        ${clockHTML(left())}
       </div>
+      <div class="arena" aria-hidden="true"><canvas width="240" height="72"></canvas></div>
       <span class="chip">${esc(CATS[pr.c] || pr.c)}</span>
       <p class="prompt-lead">Name a player who…</p>
       <p class="prompt-text">${esc(pr.t)}</p>
+      <div class="rail" id="rail" aria-live="polite">
+        <div class="slot">
+          <span class="vchip">Q${i + 1} / ${todays.length}</span>
+          <div class="main"><div class="t wrap">Name one. The rarer the player, the more points.</div>
+            <div class="s">Total so far: ${runTotal}</div></div>
+          <div class="p${left() <= 5 ? " low" : ""}" aria-hidden="true"><span id="clocknum">${left()}</span><small>shot clock</small></div>
+        </div>
+        <div class="meter"><i></i></div>
+      </div>
+      <span class="sr-only" id="shotclock" role="timer" aria-label="${left()} seconds left"></span>
       <form class="answer" id="form" autocomplete="off">
         <input id="guess" name="guess" type="text" placeholder="Type a player's name" aria-label="Player name"
           autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go">
@@ -148,8 +168,10 @@ function renderQuestion(s) {
       </form>
       <div class="hint" id="hint"></div>
       <button class="pass" id="pass" type="button">Pass</button>
-      <div id="result"></div>
     </section>`;
+  stage = createStage(app.querySelector(".arena canvas"), { reduceMotion: reducedMotion() });
+  stage.setTicker(`${CATS[pr.c] || pr.c} · ${pr.t}`.toUpperCase());
+  stage.setClock(left());
   const input = document.getElementById("guess");
   const hint = document.getElementById("hint");
   input.focus();
@@ -166,7 +188,7 @@ function renderQuestion(s) {
     st.startedAt = null;
     setState(st);
     if (st.answers.length >= todays.length && current.live) recordHistory(st);
-    showResult(answer, st.answers.length >= todays.length);
+    showResult(answer, st.answers.length >= todays.length, pr, total(st.answers));
   };
 
   const attempt = (final) => {
@@ -192,10 +214,20 @@ function renderQuestion(s) {
   input.oninput = () => { hint.textContent = ""; };
   document.getElementById("pass").onclick = () => finish({ typed: "", id: null, points: 0, how: "pass" });
 
+  let shown = left();
   const tick = () => {
     const l = left();
-    const clock = document.getElementById("clock");
-    if (clock) clock.outerHTML = clockHTML(l);
+    if (l !== shown) { // update the DOM once per whole second only
+      shown = l;
+      const num = document.getElementById("clocknum");
+      if (num) {
+        num.textContent = l;
+        num.parentElement.classList.toggle("low", l <= 5);
+      }
+      const clock = document.getElementById("shotclock");
+      if (clock) clock.setAttribute("aria-label", `${l} seconds left`);
+      if (stage) stage.setClock(l);
+    }
     if (l <= 0) attempt(true);
   };
   if (left() <= 0) return attempt(true);
@@ -204,7 +236,7 @@ function renderQuestion(s) {
 
 function describe(a) {
   if (a.how === "fit") {
-    return { cls: "fit", who: `${esc(a.name || players[a.id][0])} <span class="muted" style="font-weight:400">${years(a.id)}</span>`,
+    return { cls: "fit", who: `${esc(a.name || players[a.id][0])}<span class="yrs">${years(a.id)}</span>`,
       why: a.points >= 90 ? `Deep cut. ${a.rank} of ${a.of} players who fit, ranked by fame.` : `${ordinal(a.rank)} most famous of ${a.of} players who fit.` };
   }
   if (a.how === "wrong") return { cls: "miss", who: esc(a.name || players[a.id][0]), why: "Real player, but he doesn't fit this prompt." };
@@ -218,23 +250,108 @@ function ordinal(n) {
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
 
-function showResult(a, last) {
+function verdictChip(a) {
+  if (a.how === "fit") return a.points >= 90 ? `<span class="vchip deep">Deep cut</span>` : `<span class="vchip good">Counted</span>`;
+  if (a.how === "pass") return `<span class="vchip">No shot</span>`;
+  if (a.how === "timeout") return `<span class="vchip miss">Shot clock</span>`;
+  return `<span class="vchip miss">No good</span>`;
+}
+
+function revealFinal(a) {
+  if (a.how === "pass") return "PASS";
+  if (a.how === "timeout") return "SHOT CLOCK";
+  if (a.how === "unknown") return a.typed.toUpperCase();
+  return (a.name || players[a.id][0]).toUpperCase();
+}
+
+// Crossfade the rail's slot: the new one enters from below, the old one leaves upward.
+function railSet(rail, html, miss, frac) {
+  const old = rail.querySelector(".slot:not(.out)");
+  const n = document.createElement("div");
+  n.className = "slot pre";
+  n.innerHTML = html;
+  rail.appendChild(n);
+  rail.classList.toggle("miss", miss);
+  requestAnimationFrame(() => requestAnimationFrame(() => n.classList.remove("pre")));
+  if (old) {
+    old.classList.add("out");
+    setTimeout(() => old.remove(), 180);
+  }
+  rail.querySelector(".meter i").style.transform = `scaleX(${frac === null ? 0 : Math.max(0.02, frac)})`;
+  return n;
+}
+
+function countUp(el, to, ms) {
+  if (reducedMotion()) { el.textContent = to; return; }
+  const t0 = performance.now();
+  const f = (t) => {
+    const k = Math.min(1, (t - t0) / ms);
+    el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3)));
+    if (k < 1 && el.isConnected) requestAnimationFrame(f);
+  };
+  requestAnimationFrame(f);
+}
+
+function showResult(a, last, pr, newTotal) {
   const d = describe(a);
-  document.getElementById("form").querySelectorAll("input,button").forEach((el) => (el.disabled = true));
+  const miss = a.how !== "fit";
+  // No suspense for a pass or a timeout: there was no shot to wait on.
+  const instant = a.how === "pass" || a.how === "timeout" || reducedMotion();
+  const form = document.getElementById("form");
+  const rail = document.getElementById("rail");
   document.getElementById("pass").remove();
   document.getElementById("hint").textContent = "";
-  const clock = document.getElementById("clock");
-  if (clock) clock.style.opacity = "0.35";
-  document.getElementById("result").innerHTML = `
-    <div class="result ${d.cls}">
-      <span class="who">${d.who}</span>
-      <span class="big">${a.points}</span>
-      <span class="why">${d.why}</span>
-    </div>
-    <div class="row" style="margin-top:16px"><button class="btn" id="next">${last ? "See the box score" : "Next prompt"}</button></div>`;
+  const clock = document.getElementById("shotclock");
+  if (clock) clock.remove();
+
+  if (stage) {
+    stage.reveal({
+      reel: reelNames(pr.answers, fameOf, (id) => players[id][0]),
+      final: revealFinal(a),
+      points: a.points,
+      miss,
+      instant,
+    });
+  }
+
+  // Swap the input row for the next button, in place, so the layout doesn't move.
+  const row = document.createElement("div");
+  row.className = "answer next-row";
+  row.style.minHeight = `${form.offsetHeight}px`;
+  row.innerHTML = `<button class="btn" id="next" type="button">${last ? "See the box score" : "Next prompt"}</button>`;
+  form.replaceWith(row);
   const next = document.getElementById("next");
-  next.focus();
   next.onclick = () => render();
+
+  const land = () => {
+    landing = null;
+    if (!rail.isConnected) return;
+    // The animated points are decoration; screen readers get one static sentence.
+    const sr = `${miss ? "0" : a.points} points. Total ${newTotal}.`;
+    const slot = railSet(
+      rail,
+      `${verdictChip(a)}<div class="main"><div class="t">${d.who}</div><div class="s">${d.why}</div></div>
+       <div class="p" aria-hidden="true">${miss ? "0" : `+<span class="cu">0</span>`}<small>total ${newTotal}</small></div>
+       <span class="sr-only">${sr}</span>`,
+      miss,
+      miss ? 1 : a.points / 100,
+    );
+    const cu = slot.querySelector(".cu");
+    if (cu) countUp(cu, a.points, 600);
+    // Focus arrives with the verdict, so a quick double Enter can't skip past it. Clicking works any time.
+    next.focus();
+  };
+
+  if (instant) return land();
+  // Acknowledge the shot at once, then land the verdict in the rail together with the board.
+  railSet(
+    rail,
+    `<span class="vchip">Shot up</span><div class="main"><div class="t">${d.who}</div>
+     <div class="s">Checking the tape…</div></div>`,
+    false,
+    null,
+  ).setAttribute("aria-hidden", "true");
+  landing = setTimeout(land, REEL_MS);
 }
 
 function recordHistory(s) {
@@ -310,7 +427,7 @@ function verdict(f) {
 }
 
 function renderHow() {
-  stopTimer();
+  teardown();
   setNav("how");
   app.innerHTML = `
     <section class="card">
@@ -335,7 +452,7 @@ function renderHow() {
 }
 
 function renderStats() {
-  stopTimer();
+  teardown();
   setNav("stats");
   app.innerHTML = `
     <section class="card">
@@ -407,7 +524,7 @@ function archiveRow(p) {
 }
 
 function renderArchive() {
-  stopTimer();
+  teardown();
   setNav("archive");
   document.getElementById("puzzle-tag").textContent = `#${today}`;
   const past = archiveDays(today);
@@ -442,7 +559,7 @@ function navigate(hash) {
 }
 
 function route() {
-  stopTimer();
+  teardown();
   today = localDayNumber();
   const h = location.hash;
   if (h === "#archive") return renderArchive();
