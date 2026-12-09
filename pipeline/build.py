@@ -8,6 +8,7 @@ answer is checkable. Prompts with too few answers or no fame spread are dropped.
 
   python pipeline/build.py            # build from data/raw
   python pipeline/build.py --out DIR  # write somewhere else
+  python pipeline/build.py --refresh  # update stats/fame/answers in place; prompts, order and schedule stay fixed
 """
 from __future__ import annotations
 
@@ -443,11 +444,74 @@ def player_rows(players: list[Player]) -> list[list]:
     return [[p.name, p.fame, p.from_year, p.to_year, p.pid] for p in players]
 
 
+def refresh(players: list[Player], old_players: list[list], old_prompts: list[dict]) -> tuple[list[list], list[dict]]:
+    """Recompute fame and prompt answers without moving anything that is already published.
+
+    Player indices are append-only (so saved answers and the schedule stay valid), and
+    the prompt list keeps its text, category and order. Returns (players_rows, prompts_rows).
+    """
+    compute_fame(players)
+    by_pid = {p.pid: p for p in players}
+    order = [row[4] for row in old_players]
+    seen = set(order)
+    order += [p.pid for p in sorted((p for p in players if p.pid not in seen), key=lambda p: p.name)]
+    new_idx = {pid: i for i, pid in enumerate(order)}
+
+    rows = []
+    for pid in order:
+        p = by_pid.get(pid)
+        if p:
+            rows.append([p.name, p.fame, p.from_year, p.to_year, pid])
+        else:  # no longer in the index: keep the slot, drop the fame
+            old = old_players[new_idx[pid]]
+            rows.append([old[0], 0, old[2], old[3], pid])
+
+    members = {pr["t"]: {p.pid for p in pr["m"]} for pr in build_prompts(players)}
+    out = []
+    for pr in old_prompts:
+        if pr["t"] in members:
+            answers = sorted(new_idx[pid] for pid in members[pr["t"]])
+        else:  # candidate vanished: keep the old answers, mapped through personId
+            answers = sorted(new_idx[old_players[i][4]] for i in pr["a"])
+        out.append({"t": pr["t"], "c": pr["c"], "a": answers})
+    return rows, out
+
+
+def run_refresh(out: Path) -> int:
+    paths = {n: out / f"{n}.json" for n in ("players", "prompts", "schedule")}
+    missing = [str(f) for f in paths.values() if not f.exists()]
+    if missing:
+        print("--refresh needs an existing build; missing: " + ", ".join(missing))
+        return 1
+    old_players = json.loads(paths["players"].read_text())
+    old_prompts = json.loads(paths["prompts"].read_text())
+    if any(len(r) < 5 for r in old_players):
+        print("existing players.json has no personId column; run a normal build first")
+        return 1
+    players = load_players()
+    if not players:
+        print("no career data yet; run pipeline/fetch.py first")
+        return 1
+    rows, prompts = refresh(players, old_players, old_prompts)
+    paths["players"].write_text(json.dumps(rows, separators=(",", ":"), ensure_ascii=False))
+    paths["prompts"].write_text(json.dumps(prompts, separators=(",", ":"), ensure_ascii=False))
+    # schedule.json is deliberately left untouched
+    fame_changed = sum(1 for o, n in zip(old_players, rows) if o[1] != n[1])
+    answers_changed = sum(1 for o, n in zip(old_prompts, prompts) if len(o["a"]) != len(n["a"]))
+    print(f"refresh: {len(rows)} players ({len(rows) - len(old_players)} new), "
+          f"{fame_changed} changed fame, {answers_changed}/{len(prompts)} prompts changed answer count")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", type=Path, default=OUT, help="output directory (default site/data)")
+    ap.add_argument("--refresh", action="store_true",
+                    help="update fame and answers in an existing build without changing prompts, order or schedule")
     args = ap.parse_args()
     out = args.out
+    if args.refresh:
+        return run_refresh(out)
     players = load_players()
     if not players:
         print("no career data yet; run pipeline/fetch.py first")

@@ -105,6 +105,67 @@ class BuildTest(unittest.TestCase):
         self.assertEqual([r[4] for r in rows], [2, 4, 1])
         self.assertEqual(rows[2][:4], ["Star Guy", self.by[1].fame, 2000, 2001])
 
+    def _published(self, pids=(2, 4, 1)):
+        """A published build holding `pids` in that order; prompts are every candidate."""
+        idx = {pid: i for i, pid in enumerate(pids)}
+        rows = [[self.by[pid].name, self.by[pid].fame, self.by[pid].from_year, self.by[pid].to_year, pid] for pid in pids]
+        prompts = [{"t": pr["t"], "c": pr["c"], "a": sorted(idx[p.pid] for p in pr["m"] if p.pid in idx)}
+                   for pr in build.build_prompts(self.players)]
+        return rows, prompts, idx
+
+    def test_refresh_keeps_prompt_order_and_count(self):
+        rows0, prompts0, _ = self._published()
+        rows, prompts = build.refresh(self.players, rows0, prompts0)
+        self.assertEqual([(p["t"], p["c"]) for p in prompts], [(p["t"], p["c"]) for p in prompts0])
+        self.assertEqual(prompts, prompts0)  # nothing changed -> identical
+        self.assertEqual([r[4] for r in rows], [2, 4, 1])
+
+    def test_refresh_remaps_answers_to_published_player_order(self):
+        # published order differs from name order; indices must follow the published order
+        rows0, prompts0, idx = self._published(pids=(1, 2, 4))
+        rows, prompts = build.refresh(self.players, rows0, prompts0)
+        self.assertEqual([r[4] for r in rows], [1, 2, 4])
+        lal = next(p for p in prompts if p["t"] == f"Played for {build.fr(LAL)}")
+        self.assertEqual(lal["a"], [idx[1]])
+        g = next(p for p in prompts if p["t"].startswith("Has a last name starting with “G”"))
+        self.assertEqual(g["a"], [idx[1], idx[2]])
+
+    def test_refresh_appends_new_players_at_end_sorted_by_name(self):
+        rows0, prompts0, idx = self._published(pids=(4, 1))  # players 2 ("Bench Guy") is new
+        rows, prompts = build.refresh(self.players, rows0, prompts0)
+        self.assertEqual([r[4] for r in rows], [4, 1, 2])
+        self.assertEqual(len(prompts), len(prompts0))
+        # the new player shows up in prompts with the appended index
+        g = next(p for p in prompts if p["t"].startswith("Has a last name starting with “G”"))
+        self.assertEqual(g["a"], [1, 2])
+
+    def test_refresh_keeps_vanished_prompt_answers_by_person_id(self):
+        rows0, prompts0, idx = self._published(pids=(1, 2, 4))
+        gone = {"t": "Retired prompt text", "c": "team", "a": [idx[2], idx[1]]}
+        rows, prompts = build.refresh(self.players, rows0, [gone] + prompts0[:2])
+        self.assertEqual(len(prompts), 3)
+        self.assertEqual(prompts[0], {"t": "Retired prompt text", "c": "team", "a": [idx[1], idx[2]]})
+
+    def test_refresh_vanished_player_stays_with_zero_fame(self):
+        rows0, prompts0, _ = self._published()
+        ghost = ["Gone Guy", 0.9, 1990, 1995, 999]
+        rows, prompts = build.refresh(self.players, rows0 + [ghost], prompts0)
+        self.assertEqual(rows[-1], ["Gone Guy", 0, 1990, 1995, 999])
+        self.assertEqual(len(rows), 4)
+        for pr in prompts:
+            self.assertNotIn(3, pr["a"])
+
+    def test_refresh_improved_player_enters_prompt(self):
+        text = "Averaged 25+ points in a season (40+ games)"
+        rows0, prompts0, idx = self._published()
+        self.assertEqual(next(p for p in prompts0 if p["t"] == text)["a"], [idx[1]])
+        row = season(2, "2000-01", OKC, 70, 1800)  # 25.7 ppg now
+        bench = self.by[2]
+        bench.seasons, bench.stints = [build.Season(2000, 70, row)], [(2000, OKC, row)]
+        _, prompts = build.refresh(self.players, rows0, prompts0)
+        self.assertEqual(next(p for p in prompts if p["t"] == text)["a"], sorted([idx[1], idx[2]]))
+        self.assertEqual(len(prompts), len(prompts0))
+
     def test_pct_rank_ties(self):
         self.assertEqual(build.pct_rank([5, 1, 5, 3]), [5 / 6, 0.0, 5 / 6, 1 / 3])
 
