@@ -1,15 +1,17 @@
 """Compile the raw stats.nba.com cache into the two static files the site loads.
 
-  site/data/players.json  [[name, fame, fromYear, toYear], ...]  (index = player key)
+  site/data/players.json  [[name, fame, fromYear, toYear, personId], ...]  (index = player key)
   site/data/prompts.json  [{"t": text, "c": category, "a": [player keys]}, ...]
 
 Every prompt is a predicate computed only from fetched data, so every valid
 answer is checkable. Prompts with too few answers or no fame spread are dropped.
 
   python pipeline/build.py            # build from data/raw
+  python pipeline/build.py --out DIR  # write somewhere else
 """
 from __future__ import annotations
 
+import argparse
 import json
 import string
 import sys
@@ -437,7 +439,15 @@ def make_schedule(prompts: list[dict], days: int = 730, seed: int = 9) -> list[l
     return schedule
 
 
+def player_rows(players: list[Player]) -> list[list]:
+    return [[p.name, p.fame, p.from_year, p.to_year, p.pid] for p in players]
+
+
 def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--out", type=Path, default=OUT, help="output directory (default site/data)")
+    args = ap.parse_args()
+    out = args.out
     players = load_players()
     if not players:
         print("no career data yet; run pipeline/fetch.py first")
@@ -446,13 +456,12 @@ def main() -> int:
     players.sort(key=lambda p: p.name)
     key = {p.pid: i for i, p in enumerate(players)}
     prompts, dropped = validate(build_prompts(players))
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "players.json").write_text(json.dumps(
-        [[p.name, p.fame, p.from_year, p.to_year] for p in players], separators=(",", ":"), ensure_ascii=False))
-    (OUT / "prompts.json").write_text(json.dumps(
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "players.json").write_text(json.dumps(player_rows(players), separators=(",", ":"), ensure_ascii=False))
+    (out / "prompts.json").write_text(json.dumps(
         [{"t": pr["t"], "c": pr["c"], "a": sorted(key[p.pid] for p in pr["m"])} for pr in prompts],
         separators=(",", ":"), ensure_ascii=False))
-    (OUT / "schedule.json").write_text(json.dumps(make_schedule(prompts), separators=(",", ":")))
+    (out / "schedule.json").write_text(json.dumps(make_schedule(prompts), separators=(",", ":")))
     cats = Counter(pr["c"] for pr in prompts)
     awards = sum(p.has_awards for p in players)
     summary = {
@@ -463,7 +472,8 @@ def main() -> int:
         "dropped": len(dropped),
         "by_category": dict(sorted(cats.items())),
     }
-    (ROOT / "data" / "build_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    if out.resolve() == OUT.resolve():
+        (ROOT / "data" / "build_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2))
     return 0
 

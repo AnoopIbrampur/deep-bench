@@ -100,6 +100,11 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(prompts[f"Won a title with {build.fr(LAL)}"], {1})
         self.assertEqual(prompts["Has a last name starting with “G”"], {1, 2})
 
+    def test_player_rows_carry_person_id(self):
+        rows = build.player_rows(sorted(self.players, key=lambda p: p.name))
+        self.assertEqual([r[4] for r in rows], [2, 4, 1])
+        self.assertEqual(rows[2][:4], ["Star Guy", self.by[1].fame, 2000, 2001])
+
     def test_pct_rank_ties(self):
         self.assertEqual(build.pct_rank([5, 1, 5, 3]), [5 / 6, 0.0, 5 / 6, 1 / 3])
 
