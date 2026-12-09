@@ -88,9 +88,9 @@ function renderIntro() {
       </ol>
       <div class="example" aria-label="Example">
         <span class="muted" style="grid-column:1/-1">Example: <i>Played for the Boston Celtics</i></span>
-        <span>The franchise legend</span><span class="pts">1</span>
-        <span>A ten-year role player</span><span class="pts">~60</span>
-        <span>A guy who played six games in 1952</span><span class="pts">~100</span>
+        <span>Larry Bird</span><span class="pts">1</span>
+        <span>Brian Scalabrine</span><span class="pts">~46</span>
+        <span>Don Eliason <span class="muted">(one season, 1946–47)</span></span><span class="pts">~100</span>
       </div>
       <div class="row">
         <button class="btn" id="start">Tip off</button>
