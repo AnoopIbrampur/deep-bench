@@ -1,0 +1,8 @@
+.venv/
+data/raw/
+__pycache__/
+node_modules/
+.DS_Store
+*.log
+test-results/
+playwright-report/
