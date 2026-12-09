@@ -95,3 +95,30 @@ test("crossover-schedule.json is well formed", { skip: !hasCross && "no crossove
   const texts = new Set(prompts.map((p) => p.t));
   for (const [text] of sched.criteria) assert.ok(texts.has(text), `criterion not in prompts.json: ${text}`);
 });
+
+const hasSquads = has && existsSync(new URL("squads-schedule.json", dir));
+
+test("squads-schedule.json is well formed", { skip: !hasSquads && "no squads data" }, () => {
+  const sched = read("squads-schedule.json");
+  const ids = new Set(read("players.json").map((p) => p[4]));
+  assert.equal(sched.days.length, 730);
+  assert.equal(sched.preseason.length, 30);
+  const n = sched.criteria.length;
+  for (const [text, label] of sched.criteria) {
+    assert.equal(typeof text, "string");
+    assert.ok(label.length > 0, `${text} has no label`);
+  }
+  for (const day of [...sched.days, ...sched.preseason]) {
+    assert.equal(day.length, 4);
+    assert.deepEqual(day.map((g) => g[1]).sort(), [1, 2, 3, 4], "each level exactly once");
+    assert.equal(new Set(day.map((g) => g[0])).size, 4, "a criterion repeats in one day");
+    const all = [];
+    for (const g of day) {
+      assert.equal(g.length, 6);
+      assert.ok(Number.isInteger(g[0]) && g[0] >= 0 && g[0] < n, `criterion index ${g[0]} out of range`);
+      all.push(...g.slice(2));
+    }
+    assert.equal(new Set(all).size, 16, `day ${day} does not have 16 distinct players`);
+    for (const id of all) assert.ok(ids.has(id), `player id ${id} not in players.json`);
+  }
+});
