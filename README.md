@@ -15,6 +15,8 @@ new ones drop at local midnight, and every game has an archive of past days.
   in 9 shots; deeper cuts score more.
 - **[Squads](https://anoopibrampur.github.io/deep-bench/squads/)**: sixteen players, four
   hidden links. Sort them into groups of four before you make four mistakes.
+- **[Perfect Season](https://anoopibrampur.github.io/deep-bench/perfect/)**: five spins of a
+  team and a decade. Draft one player from each and see if your five can go 82–0.
 
 ## Deep Cuts
 
@@ -40,10 +42,11 @@ stats.nba.com ──fetch.py──▶ data/raw/ (one JSON per player, resumable,
                     site/data/scout-players.json   current players: team, position, height, birth date, number
                     site/data/scout-schedule.json  two years of mystery players + 30 preseason
      prompts + players ──crossover.py──▶ site/data/crossover-schedule.json  two years of fillable grids
+     careers + team records ──perfect.py, perfect-schedule.mjs──▶ site/data/perfect-*.json
      prompts + players ──squads.py────▶ site/data/squads-schedule.json     two years of boards
                                │
   site/ (static HTML/CSS/JS, no build step) ──▶ GitHub Pages
-  index.html = hub · cuts/ = Deep Cuts · scout/ = Scouting Report · crossover/ = Crossover · squads/ = Squads
+  index.html = hub · cuts/ = Deep Cuts · scout/ = Scouting Report · crossover/ = Crossover · squads/ = Squads · perfect/ = Perfect Season
 ```
 
 **Who counts.** The lists lean generous. A college prompt takes anyone who went there,
@@ -134,6 +137,25 @@ trickiest (a season stat or a first name).
 second group. Every nightly run re-checks the days that haven't gone live and redraws any
 that broke; days already played are never touched.
 
+## Perfect Season
+
+**The simulator.** `perfect.py` scales every player-season since the 1960s to its season's
+league average, then fits five category weights (scoring, shooting, playmaking, rebounding,
+defense) to 1,380 real team seasons since 1976–77. On those teams its prediction misses by 7.4
+wins on average; on 215 earlier teams it never saw, by 8.5, usually too high. Each weight has
+a floor, so every category matters in the game.
+
+**The game scale.** An average real five is 41–41. The win scale above that is a game design
+choice, not a forecast: it's set so a near-ideal five from the day's spins goes 82–0. There
+is no luck. The same five always get the same record.
+
+**Every day can go 82–0.** `perfect-schedule.mjs` keeps a day only if some lineup reaches
+82–0 without the timeout, and taking the best available player every round doesn't (79 wins at
+most). It uses the same scoring code as the page.
+
+**Limits.** Steals and blocks before 1973–74 are estimated from rebounds, assists and size.
+The pool holds completed seasons only, so it's rebuilt by hand once a year.
+
 ## Run it
 
 ```bash
@@ -143,6 +165,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python pipeline/scout.py          # Scouting Report: ~31 calls (rosters + standings)
 python3 pipeline/crossover.py               # Crossover grids (no network)
 python3 pipeline/squads.py                  # Squads boards; re-checks future days (no network)
+.venv/bin/python pipeline/perfect.py        # Perfect Season pool + win model (no network)
+node pipeline/perfect-schedule.mjs          # Perfect Season spins
 python3 -m http.server -d site 8000
 ```
 
