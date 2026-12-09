@@ -181,7 +181,11 @@ def compute_fame(players: list[Player]) -> None:
             + 2 * p.award_count("NBA Finals Most Valuable Player")
             + 3 * p.award_count("Hall of Fame Inductee")
         )
-    acc_p = pct_rank(acc)
+    # Hardware on a log scale, not a percentile: percentiles saturate at the top,
+    # which would rank long careers (Elvin Hayes) above peak legends (Jordan).
+    import math
+    top_acc = max(acc) or 1
+    acc_p = [math.log1p(a) / math.log1p(top_acc) for a in acc]
     for i, p in enumerate(players):
         m = min_pct[i] if has_min[i] else gp[i]  # pre-1951: no minutes, lean on games
         p.fame = round(0.25 * gp[i] + 0.25 * pts[i] + 0.1 * m + 0.4 * acc_p[i], 4)
