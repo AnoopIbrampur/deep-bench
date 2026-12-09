@@ -1,0 +1,39 @@
+name: Nightly stats refresh
+on:
+  schedule:
+    - cron: '30 9 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: refresh
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements.txt
+      - name: Fetch fresh stats for active players
+        run: python pipeline/fetch.py refresh
+      - name: Rebuild answers (prompts, order and schedule stay fixed)
+        run: python pipeline/build.py --refresh
+      - run: python -m unittest discover -s tests -p 'test_*.py'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - name: Commit and push changes
+        run: |
+          git add -A -f site/data data/raw  # -f: data/raw may still be gitignored
+          if git diff --cached --quiet; then
+            echo "no changes"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Nightly stats refresh ($(date -u +%F))"
+          git push
