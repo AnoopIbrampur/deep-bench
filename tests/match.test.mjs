@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalize, editDistance, buildIndex, resolve } from "../site/js/match.js";
+import { normalize, editDistance, buildIndex, resolve, suggestNames } from "../site/js/match.js";
 
 const players = [
   { id: 1, name: "Nikola Jokić" },
@@ -86,4 +86,35 @@ test("every alias points at a real player", async () => {
   assert.deepEqual(Object.entries(ALIASES).filter(([, to]) => ![].concat(to).every((n) => full.has(normalize(n)))), []);
   // an alias that is itself a listed player would never be reached
   assert.deepEqual(Object.keys(ALIASES).filter((a) => full.has(normalize(a))), []);
+});
+
+const NAMES = ["Nikola Jokić", "Gary Payton", "Gary Payton II", "Magic Johnson", "Kevin Johnson", "Joe Johnson", "Dennis Johnson", "Giannis Antetokounmpo", "Shaquille O'Neal", "Johnny Davis"];
+
+test("suggestNames needs two letters and finds nothing for nonsense", () => {
+  assert.deepEqual(suggestNames("", NAMES), []);
+  assert.deepEqual(suggestNames("j", NAMES), []);
+  assert.deepEqual(suggestNames(" j ", NAMES), []);
+  assert.deepEqual(suggestNames("zzzz", NAMES), []);
+  assert.deepEqual(suggestNames("jo", NAMES).length > 0, true);
+});
+
+test("suggestNames ranks full-name prefix, then word prefixes, then substring", () => {
+  // "joh": prefix = Johnny Davis; word-prefix = the Johnsons; no substring-only here
+  assert.deepEqual(suggestNames("joh", NAMES), ["Johnny Davis", "Dennis Johnson", "Joe Johnson", "Kevin Johnson", "Magic Johnson"]);
+  // "ohn": substring only
+  assert.equal(suggestNames("ohn", NAMES)[0], "Dennis Johnson");
+  assert.deepEqual(suggestNames("g pay", NAMES), ["Gary Payton", "Gary Payton II"]);
+});
+
+test("suggestNames ties are alphabetical, not by input order", () => {
+  const rev = [...NAMES].reverse();
+  assert.deepEqual(suggestNames("johnson", rev), ["Dennis Johnson", "Joe Johnson", "Kevin Johnson", "Magic Johnson"]);
+});
+
+test("suggestNames ignores accents, punctuation and suffixes, and honors the limit", () => {
+  assert.deepEqual(suggestNames("jokic", NAMES), ["Nikola Jokić"]);
+  assert.deepEqual(suggestNames("oneal", NAMES), ["Shaquille O'Neal"]);
+  assert.deepEqual(suggestNames("payton jr", NAMES), ["Gary Payton", "Gary Payton II"]);
+  assert.equal(suggestNames("jo", NAMES, 3).length, 3);
+  assert.equal(suggestNames("jo", NAMES, 4).length, 4);
 });

@@ -1,4 +1,4 @@
-import { buildIndex, resolve } from "./match.js";
+import { buildIndex, resolve, suggestNames } from "./match.js";
 import { scoreAnswer, band } from "./score.js";
 import { localDayNumber, promptsForDay, dateForDay, archiveDays, PER_DAY } from "./daily.js";
 import { shareText, LEGEND } from "./share.js";
@@ -17,6 +17,7 @@ const CATS = {
 };
 
 let players, prompts, schedule, preseason, index, todays;
+let names = []; // unique display names, for the suggestion list
 let today = 1; // real puzzle number for the local date, refreshed on every route
 // The puzzle on screen: {kind:"day"|"pre", n, label, dateText, storageKey, live}
 let current = null;
@@ -86,6 +87,8 @@ function teardown() {
 }
 
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const coarse = () => matchMedia("(pointer: coarse)").matches;
+const NAME_OFF = "Suggestions are off for name prompts.";
 
 // ---------------------------------------------------------------- views
 function render() {
@@ -161,8 +164,9 @@ function renderQuestion(s) {
   const left = () => Math.max(0, Math.ceil(SHOT_CLOCK - (Date.now() - s.startedAt) / 1000));
   const runTotal = total(s.answers);
   const pips = todays.map((_, k) => `<span class="pip ${k < i ? "done" : k === i ? "on" : ""}"></span>`).join("");
+  const noSugg = pr.c === "name"; // typing a letter would list the answers
   app.innerHTML = `
-    <section class="card">
+    <section class="card dc-card">
       <div class="q-head">
         <div>
           <div class="pips" aria-label="Prompt ${i + 1} of ${todays.length}">${pips}</div>
@@ -185,9 +189,13 @@ function renderQuestion(s) {
       </div>
       <span class="sr-only" id="shotclock" role="timer" aria-label="${left()} seconds left"></span>
       <form class="answer" id="form" autocomplete="off">
-        <input id="guess" name="guess" type="text" placeholder="Type a player's name" aria-label="Player name"
-          autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go">
-        <button class="btn" type="submit">Shoot</button>
+        <div class="combo">
+          <input id="guess" name="guess" type="text" placeholder="Type a player's name" aria-label="Player name"
+            role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugg" autocomplete="off"
+            autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go">
+          <ul id="sugg" class="sugg" role="listbox" aria-label="Matching players" hidden></ul>
+        </div>
+        <button class="btn" id="shoot" type="submit">Shoot</button>
       </form>
       <div class="hint" id="hint"></div>
       <button class="pass" id="pass" type="button">Pass</button>
@@ -201,13 +209,53 @@ function renderQuestion(s) {
   stage.setClock(left());
   const input = document.getElementById("guess");
   const hint = document.getElementById("hint");
-  input.focus();
+  const list = document.getElementById("sugg");
+  const card = app.querySelector(".dc-card");
+  const baseHint = noSugg ? NAME_OFF : "";
+  hint.textContent = baseHint;
 
   let finished = false;
+  let sug = [];
+  let act = -1;
+  // As many rows as fit between the box and the bottom of what's on screen (above a phone's keyboard), 3 to 6.
+  const limit = () => {
+    const vv = window.visualViewport;
+    const bottom = vv ? vv.offsetTop + vv.height : innerHeight;
+    const room = bottom - input.getBoundingClientRect().bottom - 28;
+    return Math.max(3, Math.min(6, Math.floor(room / (coarse() ? 44 : 40))));
+  };
+  const suggestions = () => (noSugg || finished ? [] : suggestNames(input.value, names, limit()));
+  const close = () => {
+    list.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+    act = -1;
+  };
+  const setActive = (k) => {
+    act = k;
+    [...list.children].forEach((li, j) => li.setAttribute("aria-selected", String(j === k)));
+    if (k >= 0) input.setAttribute("aria-activedescendant", `opt-${k}`);
+    else input.removeAttribute("aria-activedescendant");
+  };
+  const open = () => {
+    sug = suggestions();
+    list.innerHTML = sug.map((n, k) => `<li role="option" id="opt-${k}" aria-selected="false"><span class="nm">${esc(n)}</span></li>`).join("");
+    act = -1;
+    input.removeAttribute("aria-activedescendant");
+    list.hidden = sug.length === 0;
+    input.setAttribute("aria-expanded", String(sug.length > 0));
+    if (sug.length) list.scrollIntoView({ block: "nearest", behavior: "auto" }); // a short window
+  };
   const finish = (answer) => {
     if (finished) return;
     finished = true;
     stopTimer();
+    close();
+    sug = [];
+    if (card.classList.contains("typing")) { // back up to the scoreboard for the reveal
+      card.classList.remove("typing");
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
     const st = getState();
     answer.q = pr.t;
     if (answer.id !== null && answer.id !== undefined) answer.name = players[answer.id][0]; // survives a reorder of players.json
@@ -218,28 +266,83 @@ function renderQuestion(s) {
     showResult(answer, st.answers.length >= todays.length, pr, total(st.answers));
   };
 
+  const shoot = (text, r) => {
+    const sc = scoreAnswer(r.ids, pr, fameOf);
+    finish({ typed: text, id: sc.id, points: sc.points, rank: sc.rank, of: sc.of, how: sc.fit ? "fit" : "wrong" });
+  };
+  // A picked name goes the same way as typing it, so namesakes behave the same.
+  const pick = (name) => {
+    if (finished) return;
+    input.value = name;
+    close();
+    const r = resolve(index, name);
+    if (r.ids.length) shoot(name, r);
+  };
+
   const attempt = (final) => {
+    if (finished) return;
+    if (act >= 0 && sug[act]) return pick(sug[act]);
     const text = input.value.trim();
     if (!text) {
       if (final) finish({ typed: "", id: null, points: 0, how: "timeout" });
       return;
     }
     const r = resolve(index, text);
-    if (r.ids.length === 0) {
-      if (final) return finish({ typed: text, id: null, points: 0, how: "unknown" });
+    if (r.ids.length) return shoot(text, r);
+    const near = suggestions(); // typed text matched nothing: a single suggestion is what they meant
+    if (near.length === 1) return pick(near[0]);
+    if (final) return finish({ typed: text, id: null, points: 0, how: "unknown" });
+    if (near.length) {
       hint.textContent = r.how === "ambiguous"
-        ? "More than one player goes by that. Add a first name."
-        : "Can't find an NBA player by that name. Check the spelling.";
-      input.select();
-      return;
+        ? "More than one player goes by that. Add a first name or pick from the list."
+        : "Keep typing, or pick a player from the list.";
+      return open();
     }
-    const sc = scoreAnswer(r.ids, pr, fameOf);
-    finish({ typed: text, id: sc.id, points: sc.points, rank: sc.rank, of: sc.of, how: sc.fit ? "fit" : "wrong" });
+    hint.textContent = r.how === "ambiguous"
+      ? "More than one player goes by that. Add a first name."
+      : "Can't find an NBA player by that name. Check the spelling.";
+    input.select();
   };
 
   document.getElementById("form").onsubmit = (e) => { e.preventDefault(); attempt(false); };
-  input.oninput = () => { hint.textContent = ""; };
+  input.oninput = () => { hint.textContent = baseHint; open(); };
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (finished) return;
+      if (list.hidden) open();
+      if (!sug.length) return;
+      const len = sug.length;
+      setActive(e.key === "ArrowDown" ? (act + 1) % len : act <= 0 ? len - 1 : act - 1);
+    } else if (e.key === "Escape") {
+      close();
+    }
+  });
+  input.addEventListener("focus", () => {
+    if (finished) return;
+    if (input.value.trim()) open();
+    if (!coarse()) return;
+    // a phone's keyboard covers the bottom half: bring the prompt to the top so the list stays visible
+    card.classList.add("typing");
+    setTimeout(() => {
+      const lead = card.querySelector(".prompt-lead");
+      if (!finished && lead && document.activeElement === input) lead.scrollIntoView({ block: "start", behavior: "auto" });
+    }, 300);
+  });
+  input.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== input) close(); }, 150));
+  // Pressing an option keeps focus (and the list); the click is the shot. Shooting on the press itself
+  // would fire while a finger scrolls, and its click would land on whatever replaced the list.
+  for (const type of ["pointerdown", "mousedown"]) {
+    list.addEventListener(type, (e) => e.preventDefault());
+    document.getElementById("shoot").addEventListener(type, (e) => e.preventDefault()); // keep the highlighted option
+  }
+  list.addEventListener("click", (e) => {
+    const li = e.target.closest("li[role=option]");
+    const name = li && sug[Number(li.id.slice(4))];
+    if (name) pick(name);
+  });
   document.getElementById("pass").onclick = () => finish({ typed: "", id: null, points: 0, how: "pass" });
+  input.focus();
 
   let shown = left();
   const tick = () => {
@@ -475,7 +578,7 @@ function renderHow() {
         The most famous one scores <b>1</b>, the least famous scores <b>100</b>, and everyone else falls in between.
         So every prompt rewards going one name deeper, no matter how big or small the list is.</p>
       <p>Names are forgiving: accents, Jr./III and small typos are fine, and a last name alone works if only one NBA player ever had it.
-        There's no autocomplete. That would give the answers away.</p>
+        Suggestions appear as you type, in alphabetical order so they never hint at who's rare, and they're off for prompts about names.</p>
       <div class="legend">${LEGEND.map(([sq, l]) => `<span>${sq} ${l}</span>`).join("")}</div>
     </section>
     <section class="card">
@@ -634,6 +737,7 @@ async function boot() {
     return;
   }
   index = buildIndex(players.map((pl, id) => ({ id, name: pl[0] })));
+  names = [...new Set(players.map((pl) => pl[0]))];
   document.querySelectorAll(".nav button").forEach((b) => (b.onclick = () => go(b.dataset.view)));
   window.addEventListener("hashchange", route);
   route();

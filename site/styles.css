@@ -204,6 +204,21 @@ p { line-height: 1.55; color: var(--ink-2); margin: 0 0 12px; }
 .answer.next-row .btn { flex: 1; }
 .hint { min-height: 22px; font-size: 14px; margin-top: 10px; color: var(--amber); }
 .pass { margin-top: 6px; background: none; border: 0; font: inherit; color: var(--muted); cursor: pointer; padding: 6px 0; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.dc-card .prompt-lead { scroll-margin-top: 64px; }
+.dc-card.typing { min-height: calc(100dvh + 360px); } /* room to scroll the prompt to the top above the keyboard */
+.dc-card .sugg { scroll-margin-bottom: 8px; }
+@media (pointer: fine) { .dc-card .sugg li { min-height: 40px; } }
+/* laptops: the prompt, the clock, the box and its suggestions share one screen */
+@media (min-width: 700px) {
+  main:has(> .dc-card) { padding-top: 20px; }
+  .dc-card { padding: 20px 28px 24px; }
+  .dc-card .q-head { margin-bottom: 10px; }
+  .dc-card .arena { max-width: 420px; margin: 0 auto 12px; }
+  .dc-card .prompt-lead { margin-top: 8px; }
+  .dc-card .prompt-text { margin-bottom: 12px; }
+  .dc-card .rail { height: 64px; margin-bottom: 10px; }
+  .dc-card .rail .t.wrap { font-size: 14px; }
+}
 
 /* ---------- box score ---------- */
 .total { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 4px; }

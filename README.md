@@ -89,11 +89,12 @@ preseason uses the daily rules (no repeated category in a day), and its
 franchise prompts stay clear of the first month of daily puzzles so nothing is
 spoiled. Archive plays are saved, but they never count toward your streak or stats.
 
-**Name matching.** Forgiving, with no autocomplete (it would leak answers):
-accents, punctuation and Jr./III are ignored, small typos are forgiven when the
-closest name is unambiguous, and a last name alone works only if one NBA player
-ever had it. Names are matched against *all* players, so a common surname
-can't sneak through.
+**Name matching.** Forgiving: accents, punctuation and Jr./III are ignored,
+small typos are forgiven when the closest name is unambiguous, and a last name
+alone works only if one NBA player ever had it. Names are matched against *all*
+players, so a common surname can't sneak through. Suggestions appear as you type,
+in alphabetical order so they never hint at who's rare (no years, teams or fame),
+and they're off for prompts about names.
 
 ## Scouting Report
 

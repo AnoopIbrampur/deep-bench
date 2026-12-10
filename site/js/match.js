@@ -1,4 +1,5 @@
-// Forgiving name matching. No autocomplete: we only resolve what the user typed.
+// Forgiving name matching. resolve() still resolves what was typed; suggestNames() lists
+// names alphabetically within each match tier, so a suggestion never hints at fame or fit.
 //
 // Rules:
 //  - accents, punctuation, case and suffixes (Jr., Sr., II, III, IV) are ignored
@@ -131,4 +132,33 @@ export function resolve(index, text) {
   }
   if (best <= cap && hits.length > 1) return { ids: [], how: "ambiguous" };
   return { ids: [], how: "unknown" };
+}
+
+// Autocomplete for a name box. names: array of unique display names. Pure.
+// Full-name prefix first, then every query word prefixing some name word, then substring.
+// Ties are ALPHABETICAL, never by fame (fame order would leak who scores more).
+const normCache = new WeakMap();
+export function suggestNames(query, names, limit = 6) {
+  const q = normalize(String(query || ""));
+  if (q.replace(/ /g, "").length < 2) return [];
+  let norms = normCache.get(names);
+  if (!norms) {
+    norms = names.map(normalize);
+    normCache.set(names, norms);
+  }
+  const qw = q.split(" ");
+  const out = [];
+  names.forEach((name, i) => {
+    const n = norms[i];
+    let rank = -1;
+    if (n.startsWith(q)) rank = 0;
+    else {
+      const words = n.split(" ");
+      if (qw.every((t) => words.some((w) => w.startsWith(t)))) rank = 1;
+      else if (n.includes(q)) rank = 2;
+    }
+    if (rank >= 0) out.push({ name, rank });
+  });
+  out.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
+  return out.slice(0, limit).map((o) => o.name);
 }
