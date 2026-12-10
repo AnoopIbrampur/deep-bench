@@ -1358,7 +1358,7 @@ body.ln-body main { padding-top: 16px; }
   .sr-card .rep-name .nt { font-size: clamp(14px, 1.15vw, 17px); }
 
   /* Crossover */
-  .xg-card .arena { flex: 0 0 auto; height: clamp(150px, calc(var(--room) - 350px), 460px); } /* fixed: the text under it changes length */
+  .xg-card .arena { flex: 0 0 auto; height: clamp(150px, calc(var(--room) - 366px), 460px); } /* fixed: the text under it changes length */
   .xg-card:has(.xo-end) .arena { height: clamp(150px, calc(var(--room) - 440px), 460px); }
   .xg-card .court-r { display: flex; flex-direction: column; justify-content: center; }
   .xg-card .xo-grid {
