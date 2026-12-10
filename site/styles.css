@@ -70,11 +70,9 @@ body {
   max-width: 1080px; margin: 0 auto; padding: 12px 20px;
   display: flex; align-items: center; gap: 16px;
 }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); text-decoration: none; }
-.brand-mark {
-  width: 28px; height: 28px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line);
-  display: grid; place-items: center;
-}
+.brand { min-height: 28px; display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); text-decoration: none; }
+.brand-mark { flex: none; width: 20px; height: 20px; }
+.brand-mark svg { display: block; }
 .nav { margin: 0 auto; display: flex; gap: 4px; }
 .nav button {
   font: inherit; font-size: 14px; color: var(--ink-2); background: none; border: 0;
