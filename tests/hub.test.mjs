@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cutsStatus, cutsMeta, scoutMeta, crossoverMeta, squadsMeta, perfectMeta, dateTag, clockLine, liveCount, GAMES } from "../site/js/hub.js";
+import { cutsStatus, cutsMeta, scoutMeta, crossoverMeta, squadsMeta, perfectMeta, lanesMeta, dateTag, clockLine, liveCount, GAMES } from "../site/js/hub.js";
 
 test("cutsStatus: no state is New today / Play", () => {
   assert.deepEqual(cutsStatus(null, 7), { pill: "New today", button: "Play" });
@@ -56,15 +56,27 @@ test("Squads is live and linked", () => {
   assert.equal(squadsMeta(2, 1), "#2 · 4 mistakes · about 3 min · streak 1");
 });
 
-test("Perfect Season is live and linked; five games tonight", () => {
+test("Perfect Season is live and linked", () => {
   const g = GAMES.find((x) => x.id === "perfect");
   assert.equal(g.live, true);
   assert.equal(g.href, "perfect/");
   assert.equal(g.title, "Perfect Season");
   assert.equal(g.blurb, "Five spins, five legends. Draft a lineup and see if it can go 82-0.");
-  assert.equal(liveCount(), 5);
-  assert.equal(clockLine(liveCount()), "TONIGHT · 5 GAMES");
   assert.equal(perfectMeta(3, 0), "#3 · 5 picks · about 3 min");
   assert.equal(perfectMeta(3, 2), "#3 · 5 picks · about 3 min · streak 2");
   assert.equal(new Set(GAMES.map((x) => x.id)).size, GAMES.length);
+});
+
+test("Passing Lanes is the sixth and last card; six games tonight", () => {
+  const g = GAMES[GAMES.length - 1];
+  assert.equal(g.id, "lanes");
+  assert.equal(g.live, true);
+  assert.equal(g.href, "lanes/");
+  assert.equal(g.title, "Passing Lanes");
+  assert.equal(g.blurb, "Connect letters to find the names hiding on the board. One runs the full court.");
+  assert.equal(liveCount(), 6);
+  assert.equal(clockLine(liveCount()), "TONIGHT · 6 GAMES");
+  assert.equal(lanesMeta(7, 0), "#7 · one board · about 4 min");
+  assert.equal(lanesMeta(7, 4), "#7 · one board · about 4 min · streak 4");
+  assert.equal(new Set(GAMES.map((x) => x.jersey)).size, GAMES.length, "every card has its own jersey");
 });

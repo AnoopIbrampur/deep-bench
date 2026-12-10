@@ -6,6 +6,7 @@ import { summarize } from "./stats.js";
 import { scoutStatus, summarizeScout, MAX_GUESSES } from "./scoutcore.js";
 import { crossoverStatus, sanitizeState, summarizeCrossover, SHOTS } from "./crossovercore.js";
 import { squadsStatus, summarizeSquads, MISTAKES } from "./squadscore.js";
+import { lanesStatus, summarizeLanes } from "./lanescore.js";
 import { perfectStatus, summarizePerfect, sanitizeState as sanitizePerfect, ROUNDS } from "./perfectcore.js";
 
 const KEY = "deepbench:v1";
@@ -58,6 +59,15 @@ export const GAMES = [
     skin: SKIN[1],
     blurb: "Five spins, five legends. Draft a lineup and see if it can go 82-0.",
   },
+  {
+    id: "lanes",
+    title: "Passing Lanes",
+    live: true,
+    href: "lanes/",
+    jersey: "#f472b6",
+    skin: SKIN[2],
+    blurb: "Connect letters to find the names hiding on the board. One runs the full court.",
+  },
 ];
 
 export function dateTag(date = new Date()) {
@@ -92,6 +102,10 @@ export function squadsMeta(today, streak = 0) {
 
 export function perfectMeta(today, streak = 0) {
   return `#${today} · ${ROUNDS} picks · about 3 min` + (streak > 0 ? ` · streak ${streak}` : "");
+}
+
+export function lanesMeta(today, streak = 0) {
+  return `#${today} · one board · about 4 min` + (streak > 0 ? ` · streak ${streak}` : "");
 }
 
 export function liveCount(games = GAMES) {
@@ -136,6 +150,14 @@ const VIEWS = {
     return {
       st: perfectStatus(raw ? sanitizePerfect(raw) : null),
       meta: perfectMeta(today, summarizePerfect(load("deepbench:perfect:v1:history", {}) || {}, today).streak),
+    };
+  },
+  // the saved state carries its own found/done/won, so the pill needs no board
+  lanes: (today) => {
+    const raw = load(`deepbench:lanes:v1:day:${today}`, null);
+    return {
+      st: lanesStatus(raw && Array.isArray(raw.found) ? raw : null),
+      meta: lanesMeta(today, summarizeLanes(load("deepbench:lanes:v1:history", {}) || {}, today).streak),
     };
   },
 };
