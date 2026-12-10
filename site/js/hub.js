@@ -9,6 +9,8 @@ import { squadsStatus, summarizeSquads, MISTAKES } from "./squadscore.js";
 import { lanesStatus, summarizeLanes } from "./lanescore.js";
 import { perfectStatus, summarizePerfect, sanitizeState as sanitizePerfect, ROUNDS } from "./perfectcore.js";
 
+import { startingStatus, summarizeStarting, BOARDS } from "./startingcore.js";
+
 const KEY = "deepbench:v1";
 const TICKER = "DEEP BENCH · DAILY BASKETBALL GAMES · NEW PUZZLES AT MIDNIGHT";
 
@@ -68,6 +70,15 @@ export const GAMES = [
     skin: SKIN[2],
     blurb: "Connect letters to find the names hiding on the board. One runs the full court.",
   },
+  {
+    id: "starting",
+    title: "Starting Five",
+    live: true,
+    href: "starting/",
+    jersey: "#22d3ee",
+    skin: SKIN[0],
+    blurb: "Name the five most famous players who fit. Three strikes and the board's over.",
+  },
 ];
 
 export function dateTag(date = new Date()) {
@@ -107,6 +118,14 @@ export function perfectMeta(today, streak = 0) {
 export function lanesMeta(today, streak = 0) {
   return `#${today} · one board · about 4 min` + (streak > 0 ? ` · streak ${streak}` : "");
 }
+
+export function startingMeta(today, streak = 0) {
+  return `#${today} · ${BOARDS} boards · about 6 min` + (streak > 0 ? ` · streak ${streak}` : "");
+}
+
+// Guards the hub against a hand-edited or old save: the pill reads the boards directly.
+const validStarting = (raw) => raw && Array.isArray(raw.boards) &&
+  raw.boards.every((b) => b && Array.isArray(b.top) && Array.isArray(b.found) && Array.isArray(b.misses));
 
 export function liveCount(games = GAMES) {
   return games.filter((g) => g.live).length;
@@ -158,6 +177,14 @@ const VIEWS = {
     return {
       st: lanesStatus(raw && Array.isArray(raw.found) ? raw : null),
       meta: lanesMeta(today, summarizeLanes(load("deepbench:lanes:v1:history", {}) || {}, today).streak),
+    };
+  },
+  // the saved state holds every board's found names and strikes, so the pill needs no puzzle
+  starting: (today) => {
+    const raw = load(`deepbench:starting:v1:day:${today}`, null);
+    return {
+      st: startingStatus(validStarting(raw) ? raw : null),
+      meta: startingMeta(today, summarizeStarting(load("deepbench:starting:v1:history", {}) || {}, today).streak),
     };
   },
 };
