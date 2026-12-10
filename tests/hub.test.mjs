@@ -37,7 +37,6 @@ test("Scouting Report is live and linked", () => {
   const g = GAMES.find((x) => x.id === "scouting");
   assert.equal(g.live, true);
   assert.equal(g.href, "scout/");
-  assert.equal(g.jersey, "#34d399");
 });
 
 test("Crossover is live and linked", () => {
@@ -102,5 +101,4 @@ test("One of One is the eighth and last card; eight games tonight", () => {
   assert.equal(oneMeta(9, 0), "#9 · 5 players · about 5 min");
   assert.equal(oneMeta(9, 3), "#9 · 5 players · about 5 min · streak 3");
   assert.equal(new Set(GAMES.map((x) => x.id)).size, GAMES.length);
-  assert.equal(new Set(GAMES.map((x) => x.jersey)).size, GAMES.length, "every card has its own jersey");
 });

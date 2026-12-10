@@ -1,6 +1,7 @@
 // The Deep Bench hub: a list of daily games. Pure helpers are exported for Node tests;
 // everything that touches the DOM runs only under `typeof document !== "undefined"`.
-import { createStage, spriteSVG, SKIN } from "./jumbotron.js";
+import { createStage } from "./jumbotron.js";
+import { gameArt } from "./icons.js";
 import { localDayNumber, PER_DAY } from "./daily.js";
 import { summarize } from "./stats.js";
 import { scoutStatus, summarizeScout, MAX_GUESSES } from "./scoutcore.js";
@@ -15,15 +16,13 @@ import { oneStatus, summarizeOne, PLAYERS } from "./onecore.js";
 const KEY = "deepbench:v1";
 const TICKER = "DEEP BENCH · DAILY BASKETBALL GAMES · NEW PUZZLES AT MIDNIGHT";
 
-// Add a game with one entry. `live: false` renders a non-link "coming soon" card.
+// Add a game with one entry here and a drawing in icons.js. `live: false` renders a non-link "coming soon" card.
 export const GAMES = [
   {
     id: "cuts",
     title: "Deep Cuts",
     live: true,
     href: "cuts/",
-    jersey: "#5b84ff",
-    skin: SKIN[0],
     blurb: "Seven prompts, a 24-second shot clock. Name a player who fits; the more obscure, the more points.",
   },
   {
@@ -31,8 +30,6 @@ export const GAMES = [
     title: "Scouting Report",
     live: true,
     href: "scout/",
-    jersey: "#34d399",
-    skin: SKIN[2],
     blurb: "Guess the mystery player in 8 tries. Every guess shows how close you are.",
   },
   {
@@ -40,8 +37,6 @@ export const GAMES = [
     title: "Crossover",
     live: true,
     href: "crossover/",
-    jersey: "#f59e0b",
-    skin: SKIN[1],
     blurb: "A 3×3 grid of teams and feats. Fill each square with a player who fits both; deeper cuts score more.",
   },
   {
@@ -49,8 +44,6 @@ export const GAMES = [
     title: "Squads",
     live: true,
     href: "squads/",
-    jersey: "#a78bfa",
-    skin: SKIN[3],
     blurb: "Sixteen players, four hidden links. Sort them into groups of four before you make four mistakes.",
   },
   {
@@ -58,8 +51,6 @@ export const GAMES = [
     title: "Perfect Season",
     live: true,
     href: "perfect/",
-    jersey: "#f87171",
-    skin: SKIN[1],
     blurb: "Five spins, five legends. Draft a lineup and see if it can go 82-0.",
   },
   {
@@ -67,8 +58,6 @@ export const GAMES = [
     title: "Passing Lanes",
     live: true,
     href: "lanes/",
-    jersey: "#f472b6",
-    skin: SKIN[2],
     blurb: "Connect letters to find the names hiding on the board. One runs the full court.",
   },
   {
@@ -76,8 +65,6 @@ export const GAMES = [
     title: "Starting Five",
     live: true,
     href: "starting/",
-    jersey: "#22d3ee",
-    skin: SKIN[0],
     blurb: "Name the five most famous players who fit. Three strikes and the board's over.",
   },
   {
@@ -85,8 +72,6 @@ export const GAMES = [
     title: "One of One",
     live: true,
     href: "one/",
-    jersey: "#a3e635",
-    skin: SKIN[3],
     blurb: "You get the player, you make the category. The fewer players who fit, the more you score.",
   },
 ];
@@ -213,7 +198,7 @@ const VIEWS = {
 
 function cardHTML(g, i, today) {
   const style = `style="animation-delay:${i * 60}ms"`;
-  const icon = `<span class="game-icon">${spriteSVG(g.jersey, g.skin)}</span>`;
+  const icon = `<span class="game-icon">${gameArt(g.id)}</span>`;
   if (!g.live) {
     return `<li class="game-card soon" ${style}>${icon}
       <div class="game-body"><h2>${esc(g.title)}</h2><p>${esc(g.blurb)}</p></div>
