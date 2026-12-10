@@ -208,3 +208,30 @@ test("lanes-schedule.json: 365 days and 30 preseason boards, each a full 48-lett
     });
   }
 });
+
+const hasStarting = existsSync(new URL("starting.json", dir)) && existsSync(new URL("players.json", dir));
+
+test("starting.json: 365 days and 30 preseason sets, five distinct boards each with five different top players", { skip: !hasStarting && "no starting data" }, () => {
+  const d = read("starting.json");
+  const known = new Set(read("players.json").map((p) => p[4]));
+  assert.equal(d.days.length, 365);
+  assert.equal(d.preseason.length, 30);
+  d.prompts.forEach((p, i) => {
+    assert.equal(typeof p.t, "string");
+    assert.ok(p.t.length > 0, `prompt ${i}`);
+    assert.ok(p.a.length >= 8, `${p.t} has ${p.a.length} players`);
+    assert.equal(new Set(p.a).size, p.a.length, `${p.t} repeats a player`);
+    for (const id of p.a) assert.ok(known.has(id), `${p.t}: ${id} is not in players.json`);
+  });
+  assert.equal(new Set(d.prompts.map((p) => p.t)).size, d.prompts.length, "duplicate prompt text");
+  for (const [kind, list] of [["day", d.days], ["pre", d.preseason]]) {
+    list.forEach((boards, i) => {
+      const where = `${kind} ${i + 1}`;
+      assert.equal(boards.length, 5, where);
+      assert.equal(new Set(boards).size, 5, `${where} repeats a prompt`);
+      for (const b of boards) assert.ok(Number.isInteger(b) && b >= 0 && b < d.prompts.length, `${where} prompt index ${b}`);
+      const tops = boards.flatMap((b) => d.prompts[b].a.slice(0, 5));
+      assert.equal(new Set(tops).size, tops.length, `${where}: two boards share a top-five player`);
+    });
+  }
+});
