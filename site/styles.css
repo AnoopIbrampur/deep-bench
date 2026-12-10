@@ -1331,4 +1331,26 @@ body.ln-body main { padding-top: 16px; }
   .sr-card .rep-row.empty { align-items: center; }
   .sr-card .rep-tile { min-height: 0; font-size: clamp(14px, 1.2vw, 18px); }
   .sr-card .rep-name .nt { font-size: clamp(14px, 1.15vw, 17px); }
+
+  /* Crossover */
+  .xg-card .arena { flex: 0 0 auto; height: clamp(150px, calc(var(--room) - 350px), 460px); } /* fixed: the text under it changes length */
+  .xg-card:has(.xo-end) .arena { height: clamp(150px, calc(var(--room) - 440px), 460px); }
+  .xg-card .court-r { display: flex; flex-direction: column; justify-content: center; }
+  .xg-card .xo-grid {
+    flex: 1 1 auto; width: 100%; max-width: 900px; max-height: 780px; margin: 0 auto; gap: 10px;
+    grid-template-columns: clamp(116px, 11vw, 176px) repeat(3, minmax(0, 1fr)); grid-template-rows: auto repeat(3, minmax(96px, 1fr));
+  }
+  .xg-card .xo-cell { aspect-ratio: auto; border-radius: 16px; }
+  .xg-card .xo-h { font-size: clamp(13px, 1.2vw, 18px); padding: 10px 12px; }
+  .xg-card .xo-corner b { font-size: 38px; }
+  .xg-card .xo-corner { padding: 10px 0; }
+  .xg-card .xo-last { font-size: clamp(16px, 1.6vw, 25px); }
+  .xg-card .xo-cell.long .xo-last { font-size: clamp(14px, 1.4vw, 21px); }
+  .xg-card .xo-cell.xlong .xo-last { font-size: clamp(13px, 1.1vw, 17px); }
+  .xg-card .xo-first { font-size: clamp(12px, 1vw, 16px); }
+  .xg-card .xo-pts { font-size: 15px; padding: 2px 11px; margin-top: 8px; }
+  .xg-card .xo-plus { font-size: 36px; }
+  .xg-card .xo-sel { max-width: none; min-height: 40px; }
+  .xg-card .xo-crit { font-size: 15px; }
+  .xg-card .sugg { top: auto; bottom: calc(100% + 6px); } /* the box is at the bottom, so names open upward */
 }
