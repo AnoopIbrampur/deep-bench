@@ -88,6 +88,7 @@ function teardown() {
 
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const coarse = () => matchMedia("(pointer: coarse)").matches;
+const laptop = () => matchMedia("(min-width: 960px)").matches;
 const NAME_OFF = "Suggestions are off for name prompts.";
 
 // ---------------------------------------------------------------- views
@@ -108,9 +109,13 @@ function render() {
 function renderIntro() {
   const played = Object.keys(load("history", {})).length;
   app.innerHTML = `
-    <section class="card">
+    <section class="card court court-intro">
+     <div class="court-l">
       <p class="eyebrow">${eyebrow()}</p>
       ${archiveNote()}
+      <div class="arena lap" aria-hidden="true"><canvas width="240" height="72"></canvas></div>
+     </div>
+     <div class="court-r">
       <h1>Go to the <span class="grad-text">deep bench.</span></h1>
       <p>Seven prompts. Name one NBA player who fits each. Anyone can name the superstar — the points are at the end of the bench.</p>
       <ol class="rules">
@@ -130,12 +135,17 @@ function renderIntro() {
           ? `${played ? `<button class="ghost" data-go="stats">Your stats</button>` : ""}<button class="ghost" data-go="archive">Archive</button>`
           : `<button class="ghost" data-go="archive">Back to archive</button>`}
       </div>
+     </div>
     </section>`;
   document.getElementById("start").onclick = () => {
     setState({ answers: [], startedAt: Date.now() });
     render();
   };
   bindGo();
+  if (!laptop()) return;
+  stage = createStage(app.querySelector(".arena canvas"), { reduceMotion: reducedMotion() });
+  stage.setTicker("DEEP CUTS · SEVEN PROMPTS · 24 SECONDS EACH");
+  stage.setClockText(current.live ? "TODAY'S PUZZLE" : current.kind === "pre" ? "PRESEASON PUZZLE" : "ARCHIVE PUZZLE");
 }
 
 // One "Your shots" row. Static rows are already visible (`in`); animated ones get `in` after landing.
@@ -165,8 +175,10 @@ function renderQuestion(s) {
   const runTotal = total(s.answers);
   const pips = todays.map((_, k) => `<span class="pip ${k < i ? "done" : k === i ? "on" : ""}"></span>`).join("");
   const noSugg = pr.c === "name"; // typing a letter would list the answers
+  const slots = todays.slice(i).map((_, k) => `<div class="shot-slot" aria-hidden="true">Q${i + k + 1}</div>`).join(""); // laptops only
   app.innerHTML = `
-    <section class="card dc-card">
+    <section class="card dc-card court">
+     <div class="court-l">
       <div class="q-head">
         <div>
           <div class="pips" aria-label="Prompt ${i + 1} of ${todays.length}">${pips}</div>
@@ -174,6 +186,8 @@ function renderQuestion(s) {
         </div>
       </div>
       <div class="arena" aria-hidden="true"><canvas width="240" height="72"></canvas></div>
+     </div>
+     <div class="court-r">
       <span class="chip">${esc(CATS[pr.c] || pr.c)}</span>
       <p class="prompt-lead">Name a player who…</p>
       <p class="prompt-text">${esc(pr.t)}</p>
@@ -199,10 +213,13 @@ function renderQuestion(s) {
       </form>
       <div class="hint" id="hint"></div>
       <button class="pass" id="pass" type="button">Pass</button>
+     </div>
+     <div class="court-l2">
       <section class="shots-wrap" id="shots-wrap"${s.answers.length ? "" : " hidden"}>
         <p class="eyebrow">Your shots</p>
-        <div class="shots" id="shots">${s.answers.map((a, k) => shotRow(a, k, k === s.answers.length - 1, true)).join("")}</div>
+        <div class="shots" id="shots">${s.answers.map((a, k) => shotRow(a, k, k === s.answers.length - 1, true)).join("")}${slots}</div>
       </section>
+     </div>
     </section>`;
   stage = createStage(app.querySelector(".arena canvas"), { reduceMotion: reducedMotion() });
   stage.setTicker(`${CATS[pr.c] || pr.c} · ${pr.t}`.toUpperCase());
@@ -472,8 +489,10 @@ function showResult(a, last, pr, newTotal) {
     const shots = document.getElementById("shots");
     if (shots) {
       shots.querySelectorAll(".shot.hot").forEach((r) => r.classList.remove("hot"));
-      shots.insertAdjacentHTML("beforeend", shotRow(a, shotIdx, true, false));
-      const nr = shots.lastElementChild;
+      const slot = shots.querySelector(".shot-slot"); // there is always one: the prompt just answered
+      slot.insertAdjacentHTML("beforebegin", shotRow(a, shotIdx, true, false));
+      const nr = slot.previousElementSibling;
+      slot.remove();
       document.getElementById("shots-wrap").hidden = false;
       requestAnimationFrame(() => requestAnimationFrame(() => nr.classList.add("in")));
     }
@@ -527,27 +546,38 @@ function renderBox(s) {
   const t = total(s.answers);
   const max = todays.length * 100;
   app.innerHTML = `
-    <section class="card">
+    <section class="card court court-box">
+     <div class="court-l">
       <p class="eyebrow">${esc(current.label)} · final</p>
       ${archiveNote()}
+      <div class="arena lap" aria-hidden="true"><canvas width="240" height="72"></canvas></div>
       <div class="total"><b class="grad-text">${t}</b><span class="muted">/ ${max}</span></div>
       <p>${verdict(t / max)}</p>
+     </div>
+     <div class="court-r">
       <table class="box">
         <thead><tr><th>Prompt · your answer</th><th class="pts">Pts</th></tr></thead>
         <tbody>${todays.map((pr, k) => boxRow(pr, s.answers[k])).join("")}</tbody>
       </table>
+     </div>
+     <div class="court-l2">
       <div class="row">
         <button class="btn" id="share">Share result</button>
         ${current.live
           ? `<button class="ghost" data-go="archive">Archive</button><span class="muted" style="font-size:14px">Next puzzle in ${untilMidnight()}</span>`
           : `<button class="ghost" data-go="archive">Back to archive</button>`}
       </div>
+     </div>
     </section>
     ${current.live ? `<section class="card">
       <h2>Your stats</h2>
       ${statsHTML()}
     </section>` : ""}`;
   bindGo();
+  if (laptop()) {
+    stage = createStage(app.querySelector(".arena canvas"), { reduceMotion: reducedMotion() });
+    stage.reveal({ final: `${t} PTS`, sub: "FINAL", points: Math.round((t / max) * 100), instant: true });
+  }
   document.getElementById("share").onclick = async () => {
     const text = shareText(current.n, s.answers, SITE_URL, shareLabel());
     try {
