@@ -24,6 +24,7 @@ DAYS, PRESEASON, PER_DAY, SEED = 365, 30, 5, 5
 GAP, FIFTH, POOL = 1.2, 100, 8
 SKIP = {"era"}
 WEIGHTS = (1, 2, 3)  # career weighting: light, the one we rank by, heavy. The top five must agree.
+TABLOID = {"Kris Humphries", "Tristan Thompson", "Iman Shumpert"}  # looked up for who they married
 STARS = 100  # teammate prompts for this many of the most looked-up players
 
 
@@ -75,6 +76,9 @@ def main():
     fame = {r[4]: r[1] for r in json.loads((build.OUT / "players.json").read_text())}
     looked_up = json.loads((build.RAW / "lookups.json").read_text())
     looked_up = {int(k): v for k, v in looked_up.items() if int(k) in fame}
+    for p in players:
+        if p.name in TABLOID and p.pid in looked_up:
+            looked_up[p.pid] *= 0.2
     by_weight = [{k: v * fame[k] ** w for k, v in looked_up.items()} for w in WEIGHTS]
     views = by_weight[1]
     fits = candidates(players, views)
