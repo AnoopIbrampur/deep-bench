@@ -17,6 +17,8 @@ new ones drop at local midnight, and every game has an archive of past days.
   hidden links. Sort them into groups of four before you make four mistakes.
 - **[Perfect Season](https://anoopibrampur.github.io/deep-bench/perfect/)**: five spins of a
   team and a decade. Draft one player from each and see if your five can go 82–0.
+- **[Passing Lanes](https://anoopibrampur.github.io/deep-bench/lanes/)**: connect letters to
+  find the NBA names hiding on the board. One answer runs the full court and names the theme.
 
 ## Deep Cuts
 
@@ -43,10 +45,11 @@ stats.nba.com ──fetch.py──▶ data/raw/ (one JSON per player, resumable,
                     site/data/scout-schedule.json  two years of mystery players + 30 preseason
      prompts + players ──crossover.py──▶ site/data/crossover-schedule.json  two years of fillable grids
      careers + team records ──perfect.py, perfect-schedule.mjs──▶ site/data/perfect-*.json
+     careers + prompts ──lanes.py─────▶ site/data/lanes-schedule.json      a year of letter boards
      prompts + players ──squads.py────▶ site/data/squads-schedule.json     two years of boards
                                │
   site/ (static HTML/CSS/JS, no build step) ──▶ GitHub Pages
-  index.html = hub · cuts/ = Deep Cuts · scout/ = Scouting Report · crossover/ = Crossover · squads/ = Squads · perfect/ = Perfect Season
+  index.html = hub · cuts/ = Deep Cuts · scout/ = Scouting Report · crossover/ = Crossover · squads/ = Squads · perfect/ = Perfect Season · lanes/ = Passing Lanes
 ```
 
 **Who counts.** The lists lean generous. A college prompt takes anyone who went there,
@@ -156,6 +159,19 @@ most). It uses the same scoring code as the page.
 **Limits.** Steals and blocks before 1973–74 are estimated from rebounds, assists and size.
 The pool holds completed seasons only, so it's rebuilt by hand once a year.
 
+## Passing Lanes
+
+**Every letter counts.** `lanes.py` draws one random path through all 48 squares that never
+crosses itself, then cuts it into the day's words, with the full-court pass landing on two
+opposite sides.
+
+**One solution.** A board is kept only if each answer can be traced in exactly one set of
+squares, and no other player who fits the theme can be spelled anywhere on it. About 35 other
+NBA last names can be found on a typical board; those earn assists.
+
+**Themes.** Title teams since 1980, franchises by decade, colleges, career feats and shared
+first names come from the data. The clues, and 26 boards of basketball words, are hand-written.
+
 ## Run it
 
 ```bash
@@ -167,6 +183,7 @@ python3 pipeline/crossover.py               # Crossover grids (no network)
 python3 pipeline/squads.py                  # Squads boards; re-checks future days (no network)
 .venv/bin/python pipeline/perfect.py        # Perfect Season pool + win model (no network)
 node pipeline/perfect-schedule.mjs          # Perfect Season spins
+python3 pipeline/lanes.py                   # Passing Lanes boards (no network)
 python3 -m http.server -d site 8000
 ```
 
