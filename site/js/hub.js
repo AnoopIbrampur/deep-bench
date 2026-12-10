@@ -33,7 +33,7 @@ export const GAMES = [
     href: "scout/",
     jersey: "#34d399",
     skin: SKIN[2],
-    blurb: "Guess the mystery player in 8 tries. Every guess shows how close you are on team, position, height, age and number.",
+    blurb: "Guess the mystery player in 8 tries. Every guess shows how close you are.",
   },
   {
     id: "crossover",

@@ -19,7 +19,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body class="hub">
   <header class="top">
     <div class="top-inner">
       <a class="brand" href="./" aria-label="Deep Bench home">
@@ -35,8 +35,10 @@
   <main id="app">
     <section class="card hub-hero">
       <div class="arena" aria-hidden="true"><canvas width="240" height="72"></canvas></div>
-      <h1>Pick a game</h1>
-      <p>Daily basketball games. Everyone gets the same puzzles, and new ones drop at local midnight.</p>
+      <div class="hub-intro">
+        <h1>Pick a game</h1>
+        <p>Daily basketball games. Everyone gets the same puzzles, and new ones drop at local midnight.</p>
+      </div>
     </section>
     <ul class="games" id="games"></ul>
     <noscript><p class="muted">Deep Bench needs JavaScript. <a href="cuts/">Play Deep Cuts</a>.</p></noscript>
