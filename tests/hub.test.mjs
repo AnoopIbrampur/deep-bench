@@ -23,8 +23,8 @@ test("cutsMeta appends the streak only when positive", () => {
 
 test("dateTag and clockLine", () => {
   assert.match(dateTag(new Date(2026, 11, 9)), /Dec/);
-  assert.equal(clockLine(1), "TONIGHT · 1 GAME");
-  assert.equal(clockLine(2), "TONIGHT · 2 GAMES");
+  assert.equal(clockLine(1), "1 GAME TODAY");
+  assert.equal(clockLine(2), "2 GAMES TODAY");
   assert.equal(liveCount(), GAMES.filter((g) => g.live).length);
 });
 
@@ -88,7 +88,7 @@ test("Starting Five is the seventh card", () => {
   assert.equal(startingMeta(9, 3), "#9 · 5 boards · about 6 min · streak 3");
 });
 
-test("One of One is the eighth and last card; eight games tonight", () => {
+test("One of One is the eighth and last card; eight games today", () => {
   const g = GAMES[GAMES.length - 1];
   assert.equal(g.id, "one");
   assert.equal(GAMES.length, 8);
@@ -97,7 +97,7 @@ test("One of One is the eighth and last card; eight games tonight", () => {
   assert.equal(g.title, "One of One");
   assert.equal(g.blurb, "You get the player, you make the category. The fewer players who fit, the more you score.");
   assert.equal(liveCount(), 8);
-  assert.equal(clockLine(liveCount()), "TONIGHT · 8 GAMES");
+  assert.equal(clockLine(liveCount()), "8 GAMES TODAY");
   assert.equal(oneMeta(9, 0), "#9 · 5 players · about 5 min");
   assert.equal(oneMeta(9, 3), "#9 · 5 players · about 5 min · streak 3");
   assert.equal(new Set(GAMES.map((x) => x.id)).size, GAMES.length);

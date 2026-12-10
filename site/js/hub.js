@@ -131,7 +131,7 @@ export function liveCount(games = GAMES) {
 }
 
 export function clockLine(count) {
-  return `TONIGHT · ${count} ${count === 1 ? "GAME" : "GAMES"}`;
+  return `${count} ${count === 1 ? "GAME" : "GAMES"} TODAY`;
 }
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -205,10 +205,11 @@ function cardHTML(g, i, today) {
       <div class="game-side"><span class="status-pill">Coming soon</span></div></li>`;
   }
   const { st, meta } = VIEWS[g.id](today);
+  const pill = st.button === "Play" ? "" : `<span class="status-pill">${esc(st.pill)}</span>`; // the scoreboard covers the new ones
   return `<li class="game-li" ${style}><a class="game-card" href="${esc(g.href)}">${icon}
     <div class="game-body"><h2>${esc(g.title)}</h2><p>${esc(g.blurb)}</p>
-      <div class="game-meta">${esc(meta)}</div></div>
-    <div class="game-side"><span class="status-pill${st.button === "Play" ? " fresh" : ""}">${esc(st.pill)}</span>
+      <div class="game-meta">${esc(meta).replace(/^#\d+/, "<b>$&</b>")}</div></div>
+    <div class="game-side">${pill}
       <span class="btn">${esc(st.button)}</span></div></a></li>`;
 }
 
