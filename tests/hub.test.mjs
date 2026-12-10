@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cutsStatus, cutsMeta, scoutMeta, crossoverMeta, squadsMeta, perfectMeta, lanesMeta, startingMeta, dateTag, clockLine, liveCount, GAMES } from "../site/js/hub.js";
+import { cutsStatus, cutsMeta, scoutMeta, crossoverMeta, squadsMeta, perfectMeta, lanesMeta, startingMeta, oneMeta, dateTag, clockLine, liveCount, GAMES } from "../site/js/hub.js";
 
 test("cutsStatus: no state is New today / Play", () => {
   assert.deepEqual(cutsStatus(null, 7), { pill: "New today", button: "Play" });
@@ -78,18 +78,29 @@ test("Passing Lanes is the sixth card", () => {
   assert.equal(lanesMeta(7, 4), "#7 · one board · about 4 min · streak 4");
 });
 
-test("Starting Five is the seventh and last card; seven games tonight", () => {
-  const g = GAMES[GAMES.length - 1];
+test("Starting Five is the seventh card", () => {
+  const g = GAMES[6];
   assert.equal(g.id, "starting");
-  assert.equal(GAMES.length, 7);
   assert.equal(g.live, true);
   assert.equal(g.href, "starting/");
   assert.equal(g.title, "Starting Five");
   assert.equal(g.blurb, "Name the five most famous players who fit. Three strikes and the board's over.");
-  assert.equal(liveCount(), 7);
-  assert.equal(clockLine(liveCount()), "TONIGHT · 7 GAMES");
   assert.equal(startingMeta(9, 0), "#9 · 5 boards · about 6 min");
   assert.equal(startingMeta(9, 3), "#9 · 5 boards · about 6 min · streak 3");
+});
+
+test("One of One is the eighth and last card; eight games tonight", () => {
+  const g = GAMES[GAMES.length - 1];
+  assert.equal(g.id, "one");
+  assert.equal(GAMES.length, 8);
+  assert.equal(g.live, true);
+  assert.equal(g.href, "one/");
+  assert.equal(g.title, "One of One");
+  assert.equal(g.blurb, "You get the player, you make the category. The fewer players who fit, the more you score.");
+  assert.equal(liveCount(), 8);
+  assert.equal(clockLine(liveCount()), "TONIGHT · 8 GAMES");
+  assert.equal(oneMeta(9, 0), "#9 · 5 players · about 5 min");
+  assert.equal(oneMeta(9, 3), "#9 · 5 players · about 5 min · streak 3");
   assert.equal(new Set(GAMES.map((x) => x.id)).size, GAMES.length);
   assert.equal(new Set(GAMES.map((x) => x.jersey)).size, GAMES.length, "every card has its own jersey");
 });

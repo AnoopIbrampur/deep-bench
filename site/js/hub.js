@@ -10,6 +10,7 @@ import { lanesStatus, summarizeLanes } from "./lanescore.js";
 import { perfectStatus, summarizePerfect, sanitizeState as sanitizePerfect, ROUNDS } from "./perfectcore.js";
 
 import { startingStatus, summarizeStarting, BOARDS } from "./startingcore.js";
+import { oneStatus, summarizeOne, PLAYERS } from "./onecore.js";
 
 const KEY = "deepbench:v1";
 const TICKER = "DEEP BENCH · DAILY BASKETBALL GAMES · NEW PUZZLES AT MIDNIGHT";
@@ -79,6 +80,15 @@ export const GAMES = [
     skin: SKIN[0],
     blurb: "Name the five most famous players who fit. Three strikes and the board's over.",
   },
+  {
+    id: "one",
+    title: "One of One",
+    live: true,
+    href: "one/",
+    jersey: "#a3e635",
+    skin: SKIN[3],
+    blurb: "You get the player, you make the category. The fewer players who fit, the more you score.",
+  },
 ];
 
 export function dateTag(date = new Date()) {
@@ -121,6 +131,10 @@ export function lanesMeta(today, streak = 0) {
 
 export function startingMeta(today, streak = 0) {
   return `#${today} · ${BOARDS} boards · about 6 min` + (streak > 0 ? ` · streak ${streak}` : "");
+}
+
+export function oneMeta(today, streak = 0) {
+  return `#${today} · ${PLAYERS} players · about 5 min` + (streak > 0 ? ` · streak ${streak}` : "");
 }
 
 // Guards the hub against a hand-edited or old save: the pill reads the boards directly.
@@ -185,6 +199,14 @@ const VIEWS = {
     return {
       st: startingStatus(validStarting(raw) ? raw : null),
       meta: startingMeta(today, summarizeStarting(load("deepbench:starting:v1:history", {}) || {}, today).streak),
+    };
+  },
+  // the saved state holds every player's facts and wrong tries, so the pill needs no puzzle
+  one: (today) => {
+    const raw = load(`deepbench:one:v1:day:${today}`, null);
+    return {
+      st: oneStatus(raw && Array.isArray(raw.players) ? raw : null),
+      meta: oneMeta(today, summarizeOne(load("deepbench:one:v1:history", {}) || {}, today).streak),
     };
   },
 };
