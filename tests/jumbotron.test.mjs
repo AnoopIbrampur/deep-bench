@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { reelNames, waveAmp, spriteSVG } from "../site/js/jumbotron.js";
+import { reelNames, waveAmp, spriteSVG, stageHeight, stageLayout } from "../site/js/jumbotron.js";
 
 const fame = { 1: 0.2, 2: 0.9, 3: 0.5, 4: 0.7 };
 const names = { 1: "Don Eliason", 2: "Larry Bird", 3: "Brian Scalabrine", 4: "Paul Pierce" };
@@ -54,4 +54,29 @@ test("spriteSVG falls back on invalid colors", () => {
   assert.ok(s.includes('fill="#475569"'));
   assert.ok(s.includes('fill="#e0ac69"'));
   assert.ok(!s.includes("onload") && !s.includes("<script"));
+});
+
+test("stageHeight keeps a phone's stage at 72 and grows with a taller box, up to 400", () => {
+  assert.equal(stageHeight(0, 0), 72);
+  assert.equal(stageHeight(330, 99), 72);
+  assert.equal(stageHeight(500, 500), 240);
+  assert.equal(stageHeight(100, 1000), 400);
+});
+
+test("stageLayout leaves the 72px stage exactly as it was", () => {
+  assert.deepEqual(stageLayout(72), { k: 1, top: 4, bw: 120, bh: 32, floor: 64, back: 0 });
+});
+
+test("stageLayout keeps the board and every seat row between the roof and the floor", () => {
+  for (let h = 80; h <= 400; h++) {
+    const L = stageLayout(h);
+    assert.ok(L.bw < 240, `board too wide at ${h}`);
+    assert.ok(Number.isInteger(L.back) && L.back >= 0, `bad row count at ${h}`);
+    assert.ok(L.top + L.bh < L.floor && L.floor < h, `board hits the floor at ${h}`);
+  }
+});
+
+test("a taller stage seats more rows", () => {
+  const rows = [160, 200, 240, 300, 400].map((h) => stageLayout(h).back);
+  assert.deepEqual(rows, [...new Set(rows)].sort((a, b) => a - b));
 });
