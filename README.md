@@ -144,6 +144,10 @@ solid fame score, 80s stars, or all-time legends; players who share a name with 
 else are left out. Levels 1–4 go from the most familiar link (a franchise) to the
 trickiest (a season stat or a first name).
 
+**Hints.** Three a board, and they never cost a mistake. The first shows the link of the
+easiest group you haven't found, a second on the same group lights up two of its players.
+Hints show in the shared result, and a board solved with any isn't counted as perfect.
+
 **Staying fair.** Active players' records change: a trade or a title could let a tile fit a
 second group. Every nightly run re-checks the days that haven't gone live and redraws any
 that broke; days already played are never touched.

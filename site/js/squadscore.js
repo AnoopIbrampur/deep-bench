@@ -5,6 +5,7 @@ import { SQUARES } from "./share.js";
 
 export const MISTAKES = 4;
 export const GROUPS = 4;
+export const HINTS = 3; // per board; a hint never costs a mistake
 export const SITE_URL = "https://anoopibrampur.github.io/deep-bench/squads/";
 
 // Level 1 (most familiar link) to level 4 (trickiest), in the same tone order as the other games' squares.
@@ -50,7 +51,7 @@ export function check(board, ids4) {
 }
 
 export function newState(board) {
-  return { started: true, order: [...board.order], found: [], guesses: [], done: false, won: false };
+  return { started: true, order: [...board.order], found: [], guesses: [], hints: [], done: false, won: false };
 }
 
 // Pure: returns a new state and what happened. result: "found" | "wrong" | "repeat".
@@ -63,6 +64,7 @@ export function apply(state, board, ids4) {
     order: [...(base.order || board.order)],
     found: [...(base.found || [])],
     guesses: (base.guesses || []).map((g) => [...g]),
+    hints: [...(base.hints || [])],
   };
   const sorted = [...ids4].sort((a, b) => a - b);
   if (cur.done || sorted.length !== GROUPS || new Set(sorted).size !== GROUPS) {
@@ -88,10 +90,47 @@ export function summarize(state) {
   return { found, mistakes, left: Math.max(0, MISTAKES - mistakes), done: won || mistakes >= MISTAKES, won };
 }
 
-// "4/4 · 1 mistake"
+// Hints: the easiest (lowest level) group not found yet that has had fewer than 2 hints.
+// First hint on a group shows its link, the second lights up two of its players.
+// Hints never cost a mistake and never end the game; none once the game is done.
+const hintCount = (state, ci) => ((state && state.hints) || []).filter((h) => h === ci).length;
+
+export function hintsLeft(state) {
+  const used = state && Array.isArray(state.hints) ? state.hints.length : 0;
+  return Math.max(0, HINTS - used);
+}
+
+export function nextHint(state, board) {
+  if (!state || summarize(state).done || hintsLeft(state) === 0) return null;
+  const found = new Set(state.found || []);
+  const g = board.groups.find((x) => !found.has(x.ci) && hintCount(state, x.ci) < 2);
+  if (!g) return null;
+  return { ci: g.ci, kind: hintCount(state, g.ci) === 0 ? "link" : "players" };
+}
+
+// Pure: returns a new state (unchanged copy when no hint is possible).
+export function useHint(state, board) {
+  const base = state || newState(board);
+  const cur = { ...base, started: true, hints: [...(base.hints || [])] };
+  const h = nextHint(cur, board);
+  if (h) cur.hints.push(h.ci);
+  return cur;
+}
+
+// Hinted groups that are still unfound, in level order: [{ci, label, ids: [] | [two ids]}].
+export function hintView(state, board) {
+  if (!state || summarize(state).done) return [];
+  const found = new Set(state.found || []);
+  return board.groups
+    .filter((g) => !found.has(g.ci) && hintCount(state, g.ci) > 0)
+    .map((g) => ({ ci: g.ci, label: g.label, ids: hintCount(state, g.ci) >= 2 ? g.ids.slice(0, 2) : [] }));
+}
+
+// "4/4 · 1 mistake", plus " · 2 hints" when any were used
 export function scoreText(state) {
   const s = summarize(state);
-  return `${s.found}/${GROUPS} · ${s.mistakes} ${s.mistakes === 1 ? "mistake" : "mistakes"}`;
+  const h = state && Array.isArray(state.hints) ? state.hints.length : 0;
+  return `${s.found}/${GROUPS} · ${s.mistakes} ${s.mistakes === 1 ? "mistake" : "mistakes"}${h > 0 ? ` · ${h} ${h === 1 ? "hint" : "hints"}` : ""}`;
 }
 
 // Reads a stored blob defensively by replaying its guesses; never throws.
@@ -99,7 +138,13 @@ export function sanitizeState(raw, board) {
   const ids = new Set(allIds(board));
   const order = raw && Array.isArray(raw.order) ? raw.order : [];
   const goodOrder = order.length === ids.size && new Set(order).size === ids.size && order.every((id) => ids.has(id));
-  let st = { started: false, order: goodOrder ? [...order] : [...board.order], found: [], guesses: [], done: false, won: false };
+  const cis = new Set(board.groups.map((g) => g.ci));
+  const hints = [];
+  for (const h of raw && Array.isArray(raw.hints) ? raw.hints : []) {
+    if (hints.length >= HINTS || !cis.has(h) || hints.filter((x) => x === h).length >= 2) continue;
+    hints.push(h);
+  }
+  let st = { started: false, order: goodOrder ? [...order] : [...board.order], found: [], guesses: [], hints, done: false, won: false };
   const tries = raw && Array.isArray(raw.guesses) ? raw.guesses : [];
   for (const g of tries) {
     if (!Array.isArray(g) || g.length !== GROUPS || !g.every((id) => ids.has(id))) continue;
@@ -162,8 +207,10 @@ export function shareText({ label, state, board, url = SITE_URL }) {
 }
 
 // history: {dayNumber: mistakesUsed (0-3) for a solved board, or "X" for a miss}. Real days only.
-export function summarizeSquads(history, today) {
+// hinted: {dayNumber: hintsUsed}. A day with hints is never a perfect board (history values stay as they were).
+export function summarizeSquads(history, today, hinted = {}) {
   const h = history || {};
+  const hd = hinted || {};
   const days = Object.keys(h).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
   const dist = { 0: 0, 1: 0, 2: 0, 3: 0, X: 0 };
   const solved = new Set();
@@ -184,5 +231,5 @@ export function summarizeSquads(history, today) {
   let d = solved.has(today) ? today : today - 1;
   while (!lostToday && solved.has(d)) { streak++; d--; }
   const played = days.length, wins = solved.size;
-  return { played, wins, winPct: played ? Math.round((wins / played) * 100) : 0, streak, maxStreak, perfect: dist[0], dist };
+  return { played, wins, winPct: played ? Math.round((wins / played) * 100) : 0, streak, maxStreak, perfect: days.filter((d) => h[d] === 0 && !(hd[d] > 0)).length, dist };
 }

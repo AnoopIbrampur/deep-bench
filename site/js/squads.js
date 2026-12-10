@@ -3,7 +3,7 @@ import { createStage, REEL_MS } from "./jumbotron.js";
 import { R, nameParts } from "./crossovercore.js";
 import {
   MISTAKES, GROUPS, SITE_URL, boardFor, allIds, apply, newState, summarize, sanitizeState,
-  reshuffle, stageLabel, shareText, summarizeSquads,
+  reshuffle, stageLabel, shareText, summarizeSquads, HINTS, nextHint, useHint, hintsLeft, hintView,
 } from "./squadscore.js";
 
 const KEY = "deepbench:squads:v1";
@@ -63,7 +63,7 @@ function untilMidnight() {
 
 function persist() {
   if (!current || !st || !st.started) return;
-  save(current.storageKey, { started: true, order: st.order, found: st.found, guesses: st.guesses, done: st.done, won: st.won });
+  save(current.storageKey, { started: true, order: st.order, found: st.found, guesses: st.guesses, hints: st.hints || [], done: st.done, won: st.won });
 }
 
 // Every route/render starts from here so timers and stages never stack.
@@ -114,6 +114,8 @@ function ensureStarted() {
 }
 
 const groupByCi = (ci) => board.groups.find((g) => g.ci === ci);
+// Ids lit by a second hint on a group that is still unfound.
+const litIds = () => new Set(hintView(st, board).flatMap((h) => h.ids));
 const remainingIds = () => {
   const gone = new Set();
   for (const ci of shown) for (const id of groupByCi(ci).ids) gone.add(id);
@@ -214,6 +216,7 @@ function renderPlay() {
         <div class="slot"></div>
         <div class="meter"><i></i></div>
       </div>
+      <div class="sq-hints" id="hints"></div>
       <div class="sq-board">
         <div class="sq-solved" id="solved"></div>
         <div class="sq-tiles" id="tiles" role="group" aria-label="Sixteen players. Select four that share a link."></div>
@@ -221,6 +224,7 @@ function renderPlay() {
       <div class="sq-actions" id="actions-row">
         <button class="ghost" id="shuffle" type="button">Shuffle</button>
         <button class="ghost" id="deselect" type="button" aria-label="Deselect all">Clear</button>
+        <button class="ghost sq-hint" id="hintbtn" type="button"></button>
         <button class="btn" id="submit" type="button" disabled>Submit</button>
       </div>
       <div class="hint" id="hint"></div>
@@ -254,15 +258,17 @@ function renderPlay() {
   document.getElementById("shuffle").onclick = onShuffle;
   document.getElementById("deselect").onclick = onDeselect;
   document.getElementById("submit").onclick = onSubmit;
+  document.getElementById("hintbtn").onclick = onHint;
 }
 
 // ---------------------------------------------------------------- board painting
-function tileHTML(id) {
+function tileHTML(id, lights = new Set()) {
   const { first, last } = nameParts(nameOf(id));
   const len = last.length;
   const cls = len >= 12 ? " xlong" : len >= 9 ? " long" : "";
   const on = selected.has(id);
-  return `<button type="button" class="sq-tile${cls}${on ? " sel" : ""}" data-id="${id}" aria-pressed="${on}" aria-label="${esc(nameOf(id))}">` +
+  const lit = lights.has(id);
+  return `<button type="button" class="sq-tile${cls}${on ? " sel" : ""}${lit ? " lit" : ""}" data-id="${id}" aria-pressed="${on}" aria-label="${esc(nameOf(id))}${lit ? ", hint" : ""}">` +
     `<span class="sq-first">${first ? esc(first) : "&nbsp;"}</span><span class="sq-last">${esc(last)}</span></button>`;
 }
 
@@ -287,9 +293,21 @@ function paintBoard(freshCi = null) {
     .map(({ ci, missed }) => bandHTML(groupByCi(ci), missed, ci === freshCi)).join("");
   const ids = remainingIds();
   const tiles = document.getElementById("tiles");
-  tiles.innerHTML = ids.map(tileHTML).join("");
+  const lights = litIds();
+  tiles.innerHTML = ids.map((id) => tileHTML(id, lights)).join("");
   tiles.hidden = ids.length === 0;
+  paintHints();
   paintMeta();
+}
+
+// The strip of revealed links: one row per hinted group that is still unfound.
+function paintHints() {
+  const el = document.getElementById("hints");
+  if (!el) return;
+  el.innerHTML = hintView(st, board).map((h) =>
+    `<div class="sq-hintrow"><span class="sq-hinttag">Hint</span><span class="sq-hintlabel">${esc(h.label)}</span>` +
+    `${h.ids.length ? `<span class="sq-hintmore">two of them are lit</span>` : ""}</div>`).join("");
+  el.hidden = !el.children.length;
 }
 
 function paintMeta() {
@@ -307,6 +325,12 @@ function syncButtons() {
   if (submit) submit.disabled = selected.size !== GROUPS || !active;
   const des = document.getElementById("deselect");
   if (des) des.disabled = selected.size === 0;
+  const hb = document.getElementById("hintbtn");
+  if (hb) {
+    hb.disabled = !active || !nextHint(st, board);
+    hb.textContent = `Hint · ${hintsLeft(st)}`;
+    hb.setAttribute("aria-label", `Hint, ${hintsLeft(st)} left`);
+  }
 }
 
 function paintSelection() {
@@ -365,6 +389,35 @@ function onShuffle() {
   paintBoard();
 }
 
+function onHint() {
+  if (!active || st.done) return;
+  if (landFn) flush();
+  if (!active || st.done) return;
+  const h = nextHint(st, board);
+  if (!h) return;
+  ensureStarted();
+  st = useHint(st, board);
+  persist();
+  const g = groupByCi(h.ci);
+  const lastNames = (g.ids.slice(0, 2)).map((id) => nameParts(nameOf(id)).last);
+  paintBoard();
+  const rail = document.getElementById("rail");
+  const left = hintsLeft(st);
+  const names = g.ids.slice(0, 2).map(nameOf);
+  const link = h.kind === "link";
+  if (rail) {
+    railSet(rail, `<span class="vchip">Hint</span>
+      <div class="main"><div class="t">${esc(link ? g.label : names.join(" + "))}</div><div class="s">${link ? "One of the groups left" : "These two belong together"}</div></div>
+      <div class="p" aria-hidden="true">${left}<small>${left === 1 ? "hint left" : "hints left"}</small></div>`, false, summarize(st).found / GROUPS);
+    railMode = "verdict";
+  }
+  if (stage) {
+    stage.reveal({ reel: [], final: link ? stageLabel(g.label) : lastNames.join(" + "), sub: "HINT", points: 0, miss: false, instant: true });
+    revealed = true;
+  }
+  if (document.getElementById("hintbtn").disabled) focusFirstTile(); // the last hint: don't strand the keyboard
+}
+
 // ---------------------------------------------------------------- choreography
 function reelOf(ids) {
   return ids.map((id) => nameOf(id).toUpperCase());
@@ -380,22 +433,24 @@ function reelAny() {
 
 function endReveal(instant) {
   const s = summarize(st);
-  const sub = s.won ? (s.mistakes === 0 ? "PERFECT" : plural(s.mistakes, "mistake", "mistakes")) : plural(s.mistakes, "mistake", "mistakes");
+  const perfect = s.won && s.mistakes === 0 && !(st.hints || []).length;
+  const sub = perfect ? "PERFECT" : plural(s.mistakes, "mistake", "mistakes");
   return {
     reel: reelAny(), final: `SQUADS ${s.found}/${GROUPS}`, sub: sub.toUpperCase(),
-    points: s.won ? (s.mistakes === 0 ? 100 : 80) : Math.min(30, s.found * 8), miss: !s.won, instant,
+    points: s.won ? (perfect ? 100 : 80) : Math.min(30, s.found * 8), miss: !s.won, instant,
   };
 }
 
 function mountActions() {
   const row = document.getElementById("actions-row");
   const s = summarize(st);
+  const nh = (st.hints || []).length;
   const a = document.createElement("div");
   a.className = "xo-end sq-end";
   a.id = "actions";
   const levels = board.groups.map((g) => `<li><span class="sq-dot l${g.level}" aria-hidden="true"></span><b>${esc(g.label)}</b> <span class="muted">Level ${g.level}${st.found.includes(g.ci) ? "" : " · missed"}</span></li>`).join("");
   a.innerHTML = `<div class="xo-result">
-      <div class="total"><b>${s.found}/${GROUPS}</b><span class="muted">${s.won ? (s.mistakes === 0 ? "Perfect board" : "Solved") : "Out of mistakes"} · ${plural(s.mistakes, "mistake", "mistakes")}</span></div>
+      <div class="total"><b>${s.found}/${GROUPS}</b><span class="muted">${s.won ? (s.mistakes === 0 && !nh ? "Perfect board" : "Solved") : "Out of mistakes"} · ${plural(s.mistakes, "mistake", "mistakes")}${nh ? ` · ${plural(nh, "hint", "hints")}` : ""}</span></div>
       <ul class="xo-facts sq-facts">${levels}</ul>
     </div>
     <div class="scout-actions"><button class="btn" id="share" type="button">Share result</button>
@@ -421,6 +476,11 @@ function recordHistory() {
   const s = summarize(st);
   h[current.n] = s.won ? s.mistakes : "X";
   save("history", h);
+  if ((st.hints || []).length) { // hinted days never count as perfect
+    const hd = load("hinted", {}) || {};
+    hd[current.n] = st.hints.length;
+    save("hinted", hd);
+  }
 }
 
 function finish() {
@@ -487,6 +547,7 @@ function onSubmit() {
 
   if (over) {
     document.getElementById("submit").disabled = true;
+    syncButtons();
     if (!instant) {
       railSet(rail, checking, false, null).setAttribute("aria-hidden", "true");
       railMode = "verdict";
@@ -594,6 +655,7 @@ function renderHow() {
         <li><b>The link can be almost anything:</b> a team, a college, a draft fact, an award, a stat line, a championship, or even a first name.</li>
         <li><b>Right?</b> The four collapse into a banner showing the link. <b>Wrong?</b> It costs a mistake. If three of your four belong together, you'll hear "One away…".</li>
         <li><b>${MISTAKES} mistakes allowed.</b> Run out and the remaining groups are revealed. Submitting a set you already tried is free.</li>
+        <li><b>${HINTS} hints a board.</b> A hint shows the link of the easiest group you haven't found. Use another on the same group and two of its players light up. Hints never cost a mistake, but a board with hints isn't perfect.</li>
         <li><b>Four levels.</b> Level 1 is the most familiar link and Level 4 is the trickiest. Shuffle reorders the tiles that are left.</li>
       </ul>
       <div class="ex-row" aria-label="Group levels">
@@ -609,7 +671,7 @@ function renderStats() {
   teardown();
   setNav("stats");
   document.getElementById("puzzle-tag").textContent = `#${today}`;
-  const s = summarizeSquads(load("history", {}) || {}, today);
+  const s = summarizeSquads(load("history", {}) || {}, today, load("hinted", {}) || {});
   const keys = ["0", "1", "2", "3", "X"];
   const names = { 0: "0 mistakes", 1: "1 mistake", 2: "2 mistakes", 3: "3 mistakes", X: "Missed" };
   const max = Math.max(1, ...keys.map((k) => s.dist[k]));

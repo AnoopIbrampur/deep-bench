@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from "node:fs";
 import {
   MISTAKES, SITE_URL, LEVEL_SQUARES, boardFor, allIds, check, newState, apply, summarize, scoreText, sanitizeState,
   squadsStatus, reshuffle, stageLabel, shareText, summarizeSquads, seedFor,
+  HINTS, nextHint, useHint, hintsLeft, hintView,
 } from "../site/js/squadscore.js";
 import { SQUARES } from "../site/js/share.js";
 
@@ -264,4 +265,103 @@ test("the real schedule makes playable boards", { skip: !existsSync(dataUrl) && 
     for (const g of b.groups) s = apply(s, b, g.ids).state;
     assert.equal(s.won, true);
   }
+});
+
+// ---------------------------------------------------------------- hints
+const hinted = (n, st = newState(board)) => { for (let i = 0; i < n; i++) st = useHint(st, board); return st; };
+
+test("nextHint ladder: link, players, then the next group's link", () => {
+  assert.equal(HINTS, 3);
+  const s0 = newState(board);
+  assert.deepEqual(nextHint(s0, board), { ci: 0, kind: "link" });
+  const s1 = useHint(s0, board);
+  assert.deepEqual(nextHint(s1, board), { ci: 0, kind: "players" });
+  const s2 = useHint(s1, board);
+  assert.deepEqual(nextHint(s2, board), { ci: 1, kind: "link" });
+  const s3 = useHint(s2, board);
+  assert.deepEqual(s3.hints, [0, 0, 1]);
+  assert.equal(nextHint(s3, board), null);
+  assert.equal(hintsLeft(s3), 0);
+  assert.deepEqual(useHint(s3, board).hints, [0, 0, 1]); // no fourth
+});
+
+test("nextHint skips found groups and never costs a mistake", () => {
+  const found = apply(newState(board), board, G1).state;
+  assert.deepEqual(nextHint(found, board), { ci: 1, kind: "link" });
+  const h = hinted(2, found);
+  assert.deepEqual(h.hints, [1, 1]);
+  assert.equal(summarize(h).mistakes, 0);
+  assert.equal(h.done, false);
+  // hinted group found afterwards: the ladder moves on
+  const after = apply(h, board, G2).state;
+  assert.deepEqual(nextHint(after, board), { ci: 2, kind: "link" });
+  assert.deepEqual(after.hints, [1, 1]);
+});
+
+test("nextHint is null when the game is done, and when the last group has both hints", () => {
+  let st = newState(board);
+  for (const g of [G1, G2, G3]) st = apply(st, board, g).state;
+  assert.deepEqual(nextHint(st, board), { ci: 3, kind: "link" });
+  const two = hinted(2, st);
+  assert.equal(nextHint(two, board), null); // last group already has link and players
+  st = apply(st, board, G4).state;
+  assert.equal(nextHint(st, board), null);
+  let lost = newState(board);
+  for (let i = 0; i < MISTAKES; i++) lost = apply(lost, board, [1, 11, 21, 31 + i]).state;
+  assert.equal(lost.done, true);
+  assert.equal(nextHint(lost, board), null);
+  assert.deepEqual(hintView(hinted(1, lost), board), []);
+});
+
+test("useHint is pure", () => {
+  const s0 = newState(board);
+  const snap = JSON.stringify(s0);
+  const s1 = useHint(s0, board);
+  assert.equal(JSON.stringify(s0), snap);
+  assert.notEqual(s1, s0);
+  assert.deepEqual(s0.hints, []);
+  const s2 = apply(s1, board, G3).state;
+  assert.deepEqual(s2.hints, [0]); // apply carries hints
+  assert.deepEqual(s1.hints, [0]);
+});
+
+test("hintView: link first, two lit players second, found groups drop out", () => {
+  assert.deepEqual(hintView(newState(board), board), []);
+  assert.deepEqual(hintView(hinted(1), board), [{ ci: 0, label: "A", ids: [] }]);
+  assert.deepEqual(hintView(hinted(2), board), [{ ci: 0, label: "A", ids: [1, 2] }]);
+  const three = hinted(3);
+  assert.deepEqual(hintView(three, board), [{ ci: 0, label: "A", ids: [1, 2] }, { ci: 1, label: "B", ids: [] }]);
+  const after = apply(three, board, G1).state;
+  assert.deepEqual(hintView(after, board), [{ ci: 1, label: "B", ids: [] }]);
+});
+
+test("sanitizeState validates hints and tolerates old saves", () => {
+  assert.deepEqual(sanitizeState({ started: true, guesses: [] }, board).hints, []);
+  assert.deepEqual(sanitizeState(null, board).hints, []);
+  assert.deepEqual(sanitizeState({ started: true, hints: [0, 0, 1] }, board).hints, [0, 0, 1]);
+  assert.deepEqual(sanitizeState({ hints: "x" }, board).hints, []);
+  assert.deepEqual(sanitizeState({ hints: [99, -1, "a", null, 0, 0, 0, 1, 2, 3] }, board).hints, [0, 0, 1]); // junk, max 2 per group, max 3
+  const back = sanitizeState(JSON.parse(JSON.stringify(hinted(2))), board);
+  assert.deepEqual(back.hints, [0, 0]);
+});
+
+test("scoreText and shareText carry hints", () => {
+  let st = newState(board);
+  for (const g of [G1, G2, G3, G4]) st = apply(st, board, g).state;
+  assert.equal(scoreText(st), "4/4 · 0 mistakes");
+  assert.equal(scoreText({ ...st, hints: [0] }), "4/4 · 0 mistakes · 1 hint");
+  assert.equal(scoreText({ ...st, hints: [0, 0] }), "4/4 · 0 mistakes · 2 hints");
+  assert.match(shareText({ label: "Squads #1", state: { ...st, hints: [0, 0] }, board }), /^Squads #1 · 4\/4 · 0 mistakes · 2 hints\n/);
+  assert.equal(scoreText({ found: [], guesses: [] }), "0/4 · 0 mistakes"); // old saves with no hints key
+});
+
+test("summarizeSquads: hinted days are never perfect, history is untouched", () => {
+  const h = { 1: 0, 2: 0, 3: 1, 4: "X" };
+  assert.equal(summarizeSquads(h, 5).perfect, 2);
+  const s = summarizeSquads(h, 5, { 2: 2 });
+  assert.equal(s.perfect, 1);
+  assert.equal(s.dist[0], 2); // still a 0-mistake solve
+  assert.equal(s.wins, 3);
+  assert.equal(summarizeSquads(h, 5, null).perfect, 2);
+  assert.equal(summarizeSquads(h, 5, { 3: 1 }).perfect, 2);
 });
