@@ -184,7 +184,7 @@ looked up for who they married are marked down by hand.
 
 **Clear top fives only.** A prompt is used only if fifth place beats sixth by at least 20%, and
 the same five players come out on top whether careers are weighted lightly or heavily. Of about
-1,500 prompts, 301 pass. Page views still lean toward current players.
+1609 prompts, 301 pass. Page views still lean toward current players.
 
 ## Run it
 

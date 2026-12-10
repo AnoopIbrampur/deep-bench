@@ -90,7 +90,8 @@ def main():
     if old and "--fresh" not in sys.argv:
         for q in old["prompts"]:
             if q["t"] in fits:
-                q["a"] = rank(fits[q["t"]])
+                top = q["a"][:5]  # published: never moves
+                q["a"] = top + [i for i in rank(fits[q["t"]]) if i not in top]
         OUT.write_text(json.dumps(old, ensure_ascii=False, separators=(",", ":")) + "\n")
         print(f"starting five: refreshed {len(old['prompts'])} prompts")
         return
