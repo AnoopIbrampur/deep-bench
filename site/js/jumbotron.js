@@ -10,7 +10,7 @@ export const REEL_MS = 900;
 const POINTS_MS = 600;
 const ROW = 9; // logical px between rows of seats
 const LOWER = 5; // rows behind the front one before the ribbon board
-const FONT = '"Geist Mono", ui-monospace, Menlo, monospace';
+const FONT = '"LED", "Geist Mono", ui-monospace, Menlo, monospace';
 export const SKIN = ["#f1c27d", "#8d5524", "#c68642", "#e0ac69"];
 const SHIRTS = ["#3b6cf6", "#06b6d4", "#e6edf5", "#5b84ff"]; // site tokens: blues, cyan, white
 const CONFETTI = ["#5eead4", "#3b6cf6", "#fbbf24", "#ffffff"];
@@ -277,7 +277,7 @@ export function createStage(canvas, { reduceMotion = false } = {}) {
   const ro = typeof ResizeObserver === "function" ? new ResizeObserver(resize) : null;
   if (ro) ro.observe(canvas);
 
-  // Draw only once Geist Mono is available, so the first frame isn't in a fallback font.
+  // Draw only once the scoreboard font is available, so the first frame isn't in a fallback font.
   const fonts = document.fonts;
   const fontsReady = fonts
     ? Promise.all([fonts.load(`7px ${FONT}`), fonts.ready]).catch(() => {})
