@@ -1403,7 +1403,7 @@ body.ln-body main { padding-top: 16px; }
   .ps-res > :nth-child(4) { grid-column: 1; grid-row: 2; }
   .ps-res > :nth-child(3) { grid-column: 1 / -1; grid-row: 3; }
   .ps-res > .scout-actions { grid-column: 1 / -1; grid-row: 4; }
-  .ps-res > :nth-child(3) li { grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; padding: 5px 0; }
+  .ps-res > :nth-child(3) li { grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; padding: 3px 0; }
   .ps-res > :nth-child(3) .ps-pos { grid-row: auto; }
   .ps-res > :nth-child(3) .ps-fline { grid-column: 3; }
 
