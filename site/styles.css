@@ -1321,4 +1321,14 @@ body.ln-body main { padding-top: 16px; }
   .court-box .court-r { display: flex; flex-direction: column; justify-content: center; }
   .court-box .box { font-size: 17px; margin: 0; }
   .court-box .box td { padding: clamp(6px, 1.2vh, 14px) 8px; }
+
+  /* Scouting Report */
+  .sr-card .court-r { display: flex; flex-direction: column; }
+  .sr-card .report { flex: 1; display: flex; flex-direction: column; margin-top: 6px; }
+  .sr-card .rep-head { font-size: 13px; }
+  .sr-card .rep-rows { flex: 1 0 auto; grid-auto-rows: minmax(46px, 1fr); max-height: 720px; }
+  .sr-card .rep-row { min-height: 0; align-items: stretch; }
+  .sr-card .rep-row.empty { align-items: center; }
+  .sr-card .rep-tile { min-height: 0; font-size: clamp(14px, 1.2vw, 18px); }
+  .sr-card .rep-name .nt { font-size: clamp(14px, 1.15vw, 17px); }
 }
