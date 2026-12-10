@@ -2,7 +2,7 @@
 //
 // A day is five players. For each you build a category out of one or two facts he fits; the fewer
 // players in NBA history who fit it, the more it is worth. A fact is a prompt from prompts.json
-// (every prompt except the name and two-team ones); `set` holds the players.json indexes who fit.
+// (every prompt except SKIP and SKIP_TEXT below); `set` holds the players.json indexes who fit.
 
 export const SITE_URL = "https://anoopibrampur.github.io/deep-bench/one/";
 export const PLAYERS = 5;
@@ -10,7 +10,9 @@ export const MAX_POINTS = 500;
 export const PENALTY = 20;
 export const MAX_WRONG = 3;
 
-const SKIP = new Set(["name", "two-teams"]);
+// Names and career years are printed on screen, so facts about them would be free.
+const SKIP = new Set(["name", "two-teams", "era"]);
+const SKIP_TEXT = new Set(["Played in the NBA in three different decades"]);
 
 // "Played for the Atlanta Hawks (incl. St. Louis, Milwaukee & Tri-Cities Hawks) (40+ games)" ->
 // "Played for the Atlanta Hawks (40+ games)": only the "(incl. …)" notes go.
@@ -19,7 +21,7 @@ export const factLabel = (t) => String(t).replace(/\s*\(incl\.[^)]*\)/g, "").rep
 export function usableFacts(prompts) {
   const out = [];
   prompts.forEach((p, i) => {
-    if (SKIP.has(p.c)) return;
+    if (SKIP.has(p.c) || SKIP_TEXT.has(p.t)) return;
     out.push({ i, t: p.t, label: factLabel(p.t), c: p.c, set: new Set(p.a) });
   });
   return out;
@@ -215,11 +217,11 @@ export const CHIPS = [
 
 export function factChips(f) {
   switch (f.c) {
-    case "team": case "team-era": case "team-season": return ["teams"];
+    case "team": case "team-season": return ["teams"];
+    case "team-era": return ["teams", "decades"];
     case "draft-team": return ["teams", "draft"];
     case "titles": return /^Won a title with the /.test(f.t) ? ["teams", "awards"] : ["decades", "awards"];
-    case "era": return ["decades"];
-    case "draft": return ["draft"];
+    case "draft": return / in the \d{4}s$/.test(f.t) ? ["draft", "decades"] : ["draft"];
     case "college": return ["college"];
     case "awards": return ["awards"];
     case "season": return ["season"];

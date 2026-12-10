@@ -197,7 +197,7 @@ where `n` is how many players fit your category. One player is 100, two is 90, f
 100 is 33. A wrong fact costs 20, and the third wrong fact on a player leaves him at 0. The count is
 stored when you lock a fact, so a nightly data refresh never changes a score you already earned.
 
-**Facts.** Every prompt in `prompts.json` except the name and two-team ones: about 430 of them.
+**Facts.** Every prompt in `prompts.json` except names, two-team ones and anything his on-screen career years give away.
 The count for two facts is the number of players in both lists. The picker never sorts or marks
 facts by truth or by count; after the player is done, the end panel names who else fits and the
 rarest category the data holds for him (the smallest count over every one fact and every pair).

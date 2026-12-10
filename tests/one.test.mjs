@@ -377,7 +377,7 @@ test("search: tokens prefix-match words of the full text, symbols and commas tol
 });
 
 test("search: decades and nicknames", () => {
-  assert.deepEqual(hit("90s").sort(), ["Played for the Philadelphia 76ers in the 1990s", "Played in the NBA in the 1990s"]);
+  assert.deepEqual(hit("90s").sort(), ["Played for the Philadelphia 76ers in the 1990s"]);
   assert.deepEqual(hit("1980s"), ["Won a title in the 1980s"]);
   assert.deepEqual(hit("00s"), ["Was a first-round pick in the 2000s"]);
   assert.deepEqual(hit("sixers").sort(), ["Played for the Philadelphia 76ers", "Played for the Philadelphia 76ers in the 1990s"]);
@@ -418,13 +418,13 @@ test("chips and teams", () => {
   assert.deepEqual(CHIPS.map((c) => c.label), ["Teams", "Decades", "Draft", "College", "Awards & titles", "Season stats", "Career"]);
   const chipsOf = (t) => factChips(real.find((f) => f.t.startsWith(t)));
   assert.deepEqual(chipsOf("Played for the Cleveland"), ["teams"]);
-  assert.deepEqual(chipsOf("Played for the Philadelphia 76ers (incl. Syracuse Nationals) in"), ["teams"]);
+  assert.deepEqual(chipsOf("Played for the Philadelphia 76ers (incl. Syracuse Nationals) in"), ["teams", "decades"]);
   assert.deepEqual(chipsOf("Averaged 10+ points in a season for the Boston"), ["teams"]);
   assert.deepEqual(chipsOf("Won a title with the Boston"), ["teams", "awards"]);
   assert.deepEqual(chipsOf("Won a title in the 1980s"), ["decades", "awards"]);
-  assert.deepEqual(chipsOf("Played in the NBA in the 1990s"), ["decades"]);
+  assert.equal(real.some((f) => f.c === "era"), false, "his years are on screen, so eras are out");
   assert.deepEqual(chipsOf("Was drafted by"), ["teams", "draft"]);
-  assert.deepEqual(chipsOf("Was a first-round"), ["draft"]);
+  assert.deepEqual(chipsOf("Was a first-round"), ["draft", "decades"]);
   assert.deepEqual(chipsOf("Went to college at Duke"), ["college"]);
   assert.deepEqual(chipsOf("Won Rookie"), ["awards"]);
   assert.deepEqual(chipsOf("Averaged 2+ steals"), ["season"]);
