@@ -40,6 +40,8 @@ const yearsOf = (id) => {
   if (!r) return "";
   return r[P.from] === r[P.to] ? `${r[P.from]}` : `${r[P.from]}–${r[P.to]}`;
 };
+// "(incl. …)" notes settle which franchise a fact means (the two Hornets), so the picker shows them, muted.
+const factHTML = (f) => esc(f.t).replace(/\s*(\(incl\.[^)]*\))/g, ' <span class="oo-incl">$1</span>');
 const labelOfT = (t) => (factByT.get(t) ? factByT.get(t).label : t.replace(/\s*\(incl\.[^)]*\)/g, ""));
 
 // ---------------------------------------------------------------- storage
@@ -270,6 +272,7 @@ function paintPlayer() {
   active = true;
   const p = st.players[pi];
   pick = { q: "", chip: null, team: null, sel: null };
+  app.querySelector(".oo-card").classList.remove("typing");
   $("oo-meter").hidden = false;
   $("rail").hidden = false;
   $("oo-eyebrow").textContent = `Player ${pi + 1} of ${PLAYERS}`;
@@ -345,6 +348,16 @@ function wirePicker() {
     pick.sel = null;
     renderResults();
   };
+  // a phone's keyboard covers the bottom half: bring the name and search to the top so results stay visible
+  q.onfocus = () => {
+    if (!coarse()) return;
+    const card = app.querySelector(".oo-card");
+    if (card) card.classList.add("typing");
+    setTimeout(() => {
+      const who = app.querySelector(".oo-who");
+      if (who && document.activeElement === q) who.scrollIntoView({ block: "start", behavior: "auto" });
+    }, 300);
+  };
   q.onkeydown = (e) => {
     if (e.key === "ArrowDown") {
       const first = document.querySelector("#oo-results .oo-row:not([disabled]), #oo-results .oo-team");
@@ -419,7 +432,7 @@ function renderResults() {
   if (pick.sel) {
     const f = pick.sel;
     el.innerHTML = `<div class="oo-slot" role="group" aria-label="Your pick">
-      <p class="oo-slot-t"><span class="oo-k">Fact ${p.facts.length + 1}</span> ${esc(f.label)}</p>
+      <p class="oo-slot-t"><span class="oo-k">Fact ${p.facts.length + 1}</span> ${factHTML(f)}</p>
       <div class="oo-slot-act">
         <button class="ghost oo-change" id="oo-change" type="button">Change</button>
         <button class="btn oo-lock" id="oo-lock" type="button">Lock it in</button>
@@ -448,7 +461,7 @@ function renderResults() {
   el.innerHTML = `<ul class="oo-list" aria-label="Facts">${shownRows.map((f) => {
     const wrong = p.wrong.includes(f.t);
     return `<li><button class="oo-row${wrong ? " wrong" : ""}" type="button" data-i="${f.i}"${wrong ? " disabled" : ""}>`
-      + `${wrong ? `<s>${esc(f.label)}</s><span class="sr-only"> (wrong, already tried)</span>` : esc(f.label)}</button></li>`;
+      + `${wrong ? `<s>${factHTML(f)}</s><span class="sr-only"> (wrong, already tried)</span>` : factHTML(f)}</button></li>`;
   }).join("")}</ul>${hits.length > ROW_CAP ? `<p class="oo-more">Showing ${ROW_CAP} of ${hits.length}. Keep typing to narrow it down.</p>` : ""}`;
 }
 
@@ -513,6 +526,11 @@ function onLock() {
   const lock = $("oo-lock"), change = $("oo-change");
   if (lock) lock.disabled = true;
   if (change) change.disabled = true;
+  const card = app.querySelector(".oo-card");
+  if (card && card.classList.contains("typing")) { // back up to the scoreboard for the reveal
+    card.classList.remove("typing");
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
   if (res.over) {
     ending = true;
     if (isDone(st) && current.live) recordHistory();

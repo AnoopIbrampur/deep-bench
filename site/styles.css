@@ -1122,6 +1122,9 @@ body.ln-body main { padding-top: 16px; }
 .oo-row.wrong { cursor: not-allowed; background: transparent; border-color: var(--line); color: var(--muted); opacity: 0.75; }
 .oo-row.wrong s { text-decoration-thickness: 2px; text-decoration-color: #fb923c; }
 .oo-team span { color: var(--muted); }
+.oo-incl { font-size: 0.82em; color: var(--muted); }
+.oo-who { scroll-margin-top: 64px; }
+.oo-card.typing { min-height: calc(100dvh + 360px); } /* room to scroll the search to the top */
 .oo-empty, .oo-more { margin: 8px 2px; font-size: 14px; color: var(--muted); }
 
 .oo-slot { display: grid; gap: 10px; padding: 12px; border-radius: 14px; background: var(--pulse-soft); border: 1px solid rgba(91, 132, 255, 0.45); }
