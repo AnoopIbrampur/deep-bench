@@ -1405,4 +1405,17 @@ body.ln-body main { padding-top: 16px; }
   .ps-res > :nth-child(3) li { grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; padding: 5px 0; }
   .ps-res > :nth-child(3) .ps-pos { grid-row: auto; }
   .ps-res > :nth-child(3) .ps-fline { grid-column: 3; }
+
+  /* Passing Lanes */
+  .ln-card.court { --lnw: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ln-card .court-r { display: grid; place-items: center; }
+  .ln-card .ln-board { width: min(100%, calc(var(--room) * 0.75)); }
+  .ln-card .ln-cell b { font-size: clamp(20px, calc(var(--room) * 0.044), 36px); }
+  .ln-card .ln-clue { margin-top: 0; }
+  .ln-card .ln-clue-t { font-size: clamp(24px, 2.4vw, 36px); }
+  .ln-card .ln-count { font-size: 15px; }
+  .ln-card .ln-read { height: 60px; }
+  .ln-card .ln-word { font-size: 30px; }
+  .ln-card .ln-word:empty::before { font-size: 16px; }
+  .ln-card .ln-end { max-width: none; }
 }
