@@ -1418,4 +1418,27 @@ body.ln-body main { padding-top: 16px; }
   .ln-card .ln-word { font-size: 30px; }
   .ln-card .ln-word:empty::before { font-size: 16px; }
   .ln-card .ln-end { max-width: none; }
+
+  /* Starting Five */
+  .sf-card { --sf-h: clamp(42px, calc((var(--room) - 290px) / 5 - 8px), 76px); }
+  .court .sf-slots, .court .sf-q, .court #sf-ctl, .court .sf-final { max-width: none; }
+  .sf-card .sf-q { margin: 0 0 20px; }
+  .sf-card .prompt-lead { font-size: 18px; margin: 0 0 4px; }
+  .sf-card .sf-qt { font-size: clamp(26px, 2.6vw, 42px); line-height: 1.12; letter-spacing: -0.03em; }
+  .sf-card .sf-slots { gap: 8px; margin-bottom: 16px; }
+  .sf-card .sf-slot { height: var(--sf-h); }
+  .sf-slots .sf-face { grid-template-columns: 38px minmax(0, 1fr) auto; padding: 0 20px 0 14px; border-radius: 14px; }
+  .sf-slots .sf-n { width: 34px; height: 34px; font-size: 17px; }
+  .sf-slots .sf-nm b { font-size: 20px; }
+  .sf-slots .sf-nm i { font-size: 14px; }
+  .sf-slots .sf-pts, .sf-slots .sf-dash { font-size: 19px; }
+  .sf-card .answer input { font-size: 20px; padding: 16px 18px; }
+  .sf-card .answer .btn { font-size: 17px; padding: 0 32px; }
+  .sf-card .sf-final { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sf-card .sf-boards { display: contents; }
+  .sf-card .sf-final .scout-actions, .sf-card .sf-final .hint { grid-column: 1 / -1; }
+  .sf-fb-q .sf-incl { font-size: 12px; }
+}
+@media (min-width: 1240px) {
+  .sf-card .sf-final { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
