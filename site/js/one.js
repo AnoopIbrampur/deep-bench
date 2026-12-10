@@ -41,7 +41,10 @@ const yearsOf = (id) => {
   return r[P.from] === r[P.to] ? `${r[P.from]}` : `${r[P.from]}–${r[P.to]}`;
 };
 // "(incl. …)" notes settle which franchise a fact means (the two Hornets), so the picker shows them, muted.
-const factHTML = (f) => esc(f.t).replace(/\s*(\(incl\.[^)]*\))/g, ' <span class="oo-incl">$1</span>');
+const factHTML = (f) => {
+  const note = f.t.match(/\(incl\.[^)]*\)/);
+  return `<span class="oo-fact">${esc(f.label)}${note ? ` <span class="oo-incl">${esc(note[0])}</span>` : ""}</span>`;
+};
 const labelOfT = (t) => (factByT.get(t) ? factByT.get(t).label : t.replace(/\s*\(incl\.[^)]*\)/g, ""));
 
 // ---------------------------------------------------------------- storage
