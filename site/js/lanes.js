@@ -202,7 +202,8 @@ function renderPlay() {
   const eyebrow = current.dateText ? `${current.label} · ${current.dateText}` : current.label;
   const cellHTML = Array.from({ length: SIZE }, (_, c) => `<div class="ln-cell" data-c="${c}"><b>${esc(puz.grid[c])}</b></div>`).join("");
   app.innerHTML = `
-    <section class="card xo-card ln-card">
+    <section class="card xo-card ln-card court">
+     <div class="court-l">
       <div class="q-head"><p class="eyebrow" id="eyebrow" style="margin:0">${esc(eyebrow)}</p></div>
       ${archiveNote()}
       <div class="arena" aria-hidden="true"><canvas width="240" height="72"></canvas></div>
@@ -215,12 +216,16 @@ function renderPlay() {
         <span class="ln-count" id="count">${countText()}</span>
       </div>
       <div class="ln-read" id="read" aria-hidden="true"><span class="ln-word" id="word"></span></div>
+     </div>
+     <div class="court-r">
       <div class="ln-board" id="board" role="application" tabindex="0" aria-label="${esc(BOARD_HELP)}">
         <svg class="ln-svg" id="svg" viewBox="0 0 ${COLS} ${ROWS}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
           <g id="ln-found"></g><g id="ln-hint"></g><path id="ln-path" class="ln-live" d=""></path>
         </svg>
         ${cellHTML}
       </div>
+     </div>
+     <div class="court-l2">
       <div class="ln-controls" id="controls">
         <div class="ln-row">
           <button class="ghost ln-assist" id="assist" type="button"></button>
@@ -233,6 +238,7 @@ function renderPlay() {
       </div>
       <div class="hint" id="hint"></div>
       <div class="sr-only" id="ln-live" role="status" aria-live="polite"></div>
+     </div>
     </section>`;
   stage = createStage(app.querySelector(".arena canvas"), { reduceMotion: reducedMotion() });
   stage.setTicker(tickerText());

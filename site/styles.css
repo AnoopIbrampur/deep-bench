@@ -1245,3 +1245,9 @@ body.ln-body main { padding-top: 16px; }
   .oo-x { transition: none; }
   .oo-x.on { animation: none; }
 }
+
+/* ---------- laptops: every game fills the screen ----------
+   The scoreboard on the left, the game on the right. Below 960px the wrappers vanish and nothing changes. */
+.court-l, .court-r, .court-l2 { display: contents; }
+.shot-slot { display: none; }
+@media (max-width: 959.98px) { .arena.lap { display: none; } }

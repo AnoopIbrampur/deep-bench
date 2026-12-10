@@ -187,7 +187,8 @@ function strikeSlot(res, bi) {
 // ---------------------------------------------------------------- shell
 function renderShell() {
   app.innerHTML = `
-    <section class="card xo-card sf-card">
+    <section class="card xo-card sf-card court">
+     <div class="court-l">
       <div class="sf-top">
         <p class="eyebrow" id="sf-eyebrow" style="margin:0"></p>
         <span class="sf-total" id="sf-total"></span>
@@ -202,7 +203,10 @@ function renderShell() {
         <div class="slot"></div>
         <div class="meter"><i></i></div>
       </div>
+     </div>
+     <div class="court-r">
       <div id="sf-main"></div>
+     </div>
     </section>`;
   stage = createStage(app.querySelector(".arena canvas"), { reduceMotion: reducedMotion() });
 }

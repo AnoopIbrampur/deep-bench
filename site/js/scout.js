@@ -261,10 +261,13 @@ function renderIntro() {
   const eyebrow = current.dateText ? `${esc(current.label)} · ${esc(current.dateText)}` : esc(current.label);
   const ex = (cls, v) => `<span class="rep-tile ex-tile ${cls}">${v}</span>`;
   app.innerHTML = `
-    <section class="card">
+    <section class="card court court-intro">
+     <div class="court-l">
       <p class="eyebrow">${eyebrow}</p>
       ${archiveNote()}
       <div class="arena" aria-hidden="true"><canvas width="240" height="72"></canvas></div>
+     </div>
+     <div class="court-r">
       <h1>Who's the mystery player?</h1>
       <p>Guess any current NBA player. Each guess is compared with the mystery player on team, conference, division, position, height, age and number. You get ${MAX_GUESSES} guesses.</p>
       <ol class="rules">
@@ -277,6 +280,7 @@ function renderIntro() {
         <a class="ghost" href="#how">How to play</a>
         ${current.live ? `<a class="ghost" href="#archive">Archive</a>` : `<a class="ghost" href="#archive">Back to archive</a>`}
       </div>
+     </div>
     </section>`;
   stage = createStage(app.querySelector(".arena canvas"), { reduceMotion: reducedMotion() });
   stage.setTicker("SCOUTING REPORT · WHO'S THE MYSTERY PLAYER? · 8 GUESSES");
@@ -307,7 +311,8 @@ function renderPlay() {
   }).join("");
   const headLabels = KEYS.map((k) => `<span>${esc(LABELS[k])}</span>`).join("");
   app.innerHTML = `
-    <section class="card">
+    <section class="card sr-card court">
+     <div class="court-l">
       <div class="q-head"><div>
         <div class="pips" id="pips" aria-hidden="true">${pipsHTML()}</div>
         <p class="eyebrow" id="eyebrow" style="margin:10px 0 0">${esc(eyebrowText())}</p>
@@ -319,6 +324,8 @@ function renderPlay() {
         <div class="meter"><i></i></div>
       </div>
       <span class="sr-only" id="shotclock" role="timer" aria-label="Game clock ${formatClock(elapsedSec())}"></span>
+     </div>
+     <div class="court-r">
       ${st.done ? "" : `<div class="answer guess-row" id="inputrow">
         <div class="combo">
           <label class="sr-only" for="guess">Player name</label>
@@ -332,6 +339,7 @@ function renderPlay() {
         <div class="rep-head" aria-hidden="true"><span>Player</span>${headLabels}</div>
         <ol class="rep-rows" id="rows" aria-label="Your guesses">${rows}</ol>
       </div>
+     </div>
     </section>`;
   const rail = document.getElementById("rail");
   stage = createStage(app.querySelector(".arena canvas"), { reduceMotion: reducedMotion() });

@@ -215,7 +215,8 @@ function tickerText() {
 function renderPlay() {
   const eyebrow = current.dateText ? `${current.label} · ${current.dateText}` : current.label;
   app.innerHTML = `
-    <section class="card xo-card ps-card">
+    <section class="card xo-card ps-card court">
+     <div class="court-l">
       <div class="q-head"><p class="eyebrow" id="eyebrow" style="margin:0">${esc(eyebrow)}</p></div>
       ${archiveNote()}
       <div class="arena" aria-hidden="true"><canvas width="240" height="72"></canvas></div>
@@ -224,9 +225,12 @@ function renderPlay() {
         <div class="meter"><i></i></div>
       </div>
       <ol class="ps-lineup" id="lineup" aria-label="Your lineup"></ol>
+     </div>
+     <div class="court-r">
       <div id="area"></div>
       <div id="result"></div>
       <div class="hint" id="hint"></div>
+     </div>
     </section>`;
   stage = createStage(app.querySelector(".arena canvas"), { reduceMotion: reducedMotion() });
   stage.setTicker(tickerText());

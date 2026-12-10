@@ -193,7 +193,8 @@ function wrongSlot(res, pi) {
 // ---------------------------------------------------------------- shell
 function renderShell() {
   app.innerHTML = `
-    <section class="card xo-card oo-card">
+    <section class="card xo-card oo-card court">
+     <div class="court-l">
       <div class="oo-top">
         <p class="eyebrow" id="oo-eyebrow" style="margin:0"></p>
         <span class="oo-total" id="oo-total"></span>
@@ -208,7 +209,10 @@ function renderShell() {
         <div class="slot"></div>
         <div class="meter"><i></i></div>
       </div>
+     </div>
+     <div class="court-r">
       <div id="oo-main"></div>
+     </div>
     </section>`;
   stage = createStage(app.querySelector(".arena canvas"), { reduceMotion: reducedMotion() });
 }

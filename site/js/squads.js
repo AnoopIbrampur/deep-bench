@@ -207,7 +207,8 @@ function pipsHTML(left) {
 function renderPlay() {
   const eyebrow = current.dateText ? `${current.label} · ${current.dateText}` : current.label;
   app.innerHTML = `
-    <section class="card xo-card sq-card">
+    <section class="card xo-card sq-card court">
+     <div class="court-l">
       <div class="q-head"><p class="eyebrow" id="eyebrow" style="margin:0">${esc(eyebrow)}</p>
         <div class="sq-mist"><span class="sq-mist-k">Mistakes left</span><span class="sq-pips" id="pips" role="img"></span></div></div>
       ${archiveNote()}
@@ -217,6 +218,8 @@ function renderPlay() {
         <div class="meter"><i></i></div>
       </div>
       <div class="sq-hints" id="hints"></div>
+     </div>
+     <div class="court-r">
       <div class="sq-board">
         <div class="sq-solved" id="solved"></div>
         <div class="sq-tiles" id="tiles" role="group" aria-label="Sixteen players. Select four that share a link."></div>
@@ -228,6 +231,7 @@ function renderPlay() {
         <button class="btn" id="submit" type="button" disabled>Submit</button>
       </div>
       <div class="hint" id="hint"></div>
+     </div>
     </section>`;
   stage = createStage(app.querySelector(".arena canvas"), { reduceMotion: reducedMotion() });
   stage.setTicker(tickerText());

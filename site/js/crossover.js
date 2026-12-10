@@ -201,10 +201,13 @@ function tickerText() {
 function renderIntro() {
   const eyebrow = current.dateText ? `${esc(current.label)} · ${esc(current.dateText)}` : esc(current.label);
   app.innerHTML = `
-    <section class="card xo-card">
+    <section class="card xo-card court court-intro">
+     <div class="court-l">
       <p class="eyebrow">${eyebrow}</p>
       ${archiveNote()}
       <div class="arena" aria-hidden="true"><canvas width="240" height="72"></canvas></div>
+     </div>
+     <div class="court-r">
       <h1>Fill the grid.</h1>
       <p>Each square needs a player who fits both its row and its column. You get ${SHOTS} shots for the whole grid.</p>
       <ol class="rules xo-rules">
@@ -217,6 +220,7 @@ function renderIntro() {
         <a class="ghost" href="#how">How to play</a>
         ${current.live ? `<a class="ghost" href="#archive">Archive</a>` : `<a class="ghost" href="#archive">Back to archive</a>`}
       </div>
+     </div>
     </section>`;
   stage = createStage(app.querySelector(".arena canvas"), { reduceMotion: reducedMotion() });
   stage.setTicker(tickerText());
@@ -246,11 +250,16 @@ function gridHTML() {
 
 function renderPlay() {
   app.innerHTML = `
-    <section class="card xo-card">
+    <section class="card xo-card xg-card court">
+     <div class="court-l">
       <div class="q-head"><p class="eyebrow" id="eyebrow" style="margin:0"></p></div>
       ${archiveNote()}
       <div class="arena" aria-hidden="true"><canvas width="240" height="72"></canvas></div>
+     </div>
+     <div class="court-r">
       ${gridHTML()}
+     </div>
+     <div class="court-l2">
       <div class="xo-sel" id="xosel"></div>
       <div class="rail" id="rail" aria-live="polite">
         <div class="slot"></div>
@@ -266,6 +275,7 @@ function renderPlay() {
       </div>
       <div class="hint" id="hint"></div>
       <div class="xo-foot"><button class="pass" id="endgame" type="button" hidden>End game</button></div>
+     </div>
     </section>`;
   stage = createStage(app.querySelector(".arena canvas"), { reduceMotion: reducedMotion() });
   stage.setTicker(tickerText());
