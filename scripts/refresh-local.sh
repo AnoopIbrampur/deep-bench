@@ -13,6 +13,7 @@ git pull -q --rebase
 .venv/bin/python pipeline/scout.py
 python3 pipeline/crossover.py
 python3 pipeline/squads.py
+.venv/bin/python pipeline/starting.py
 python3 -m unittest discover -s tests -p 'test_*.py' -q
 npm test --silent >/dev/null
 git add site/data data/raw data/build_summary.json
