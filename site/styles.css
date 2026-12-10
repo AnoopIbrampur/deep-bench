@@ -1375,4 +1375,34 @@ body.ln-body main { padding-top: 16px; }
   .sq-card .sq-hints { margin: 14px 0 0; }
   .sq-card .sq-hints:empty { margin: 0; }
   .sq-card .sq-hintrow { font-size: 16px; padding: 10px 14px; }
+
+  /* Perfect Season */
+  .court #area, .court #result, .court .ps-lineup { max-width: none; }
+  .ps-card .ps-lineup { margin: 0; gap: 10px; }
+  .ps-card .ps-spot { min-height: 104px; padding: 10px 4px; }
+  .ps-card .ps-last { font-size: clamp(13px, 1.1vw, 17px); }
+  .ps-card .ps-start, .ps-card .ps-spinning { min-height: calc(var(--room) - 20px); align-content: center; }
+  .ps-card .ps-start { gap: 18px; padding: 0; }
+  .ps-card .ps-spin { min-width: 300px; min-height: 84px; font-size: 30px; }
+  .ps-card .ps-rules, .ps-card .ps-spinning { font-size: 18px; }
+  .ps-card .ps-dhead h2 { font-size: 28px; }
+  .ps-card .ps-list { max-height: max(260px, calc(var(--room) - 140px)); }
+  .ps-card .ps-row { min-height: 64px; padding: 10px 18px; }
+  .ps-card .ps-name { font-size: 18px; }
+  .ps-card .ps-meta { font-size: 14px; }
+  .ps-card .ps-stats { grid-template-columns: repeat(5, 54px); }
+  .ps-card .ps-st b { font-size: 16px; }
+  .ps-card .ps-rec b { font-size: 88px; }
+  .ps-card .ps-grid { grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 6px; }
+  .ps-card .ps-g { border-radius: 6px; }
+  .ps-card:has(.ps-res) .ps-grid { grid-template-columns: repeat(28, minmax(0, 1fr)); gap: 4px; }
+  /* the record and best possible on the left, the bars on the right, then your five on one line each */
+  .ps-card .ps-res { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ps-res > :nth-child(2) { grid-column: 2; grid-row: 1 / span 2; }
+  .ps-res > :nth-child(4) { grid-column: 1; grid-row: 2; }
+  .ps-res > :nth-child(3) { grid-column: 1 / -1; grid-row: 3; }
+  .ps-res > .scout-actions { grid-column: 1 / -1; grid-row: 4; }
+  .ps-res > :nth-child(3) li { grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; padding: 5px 0; }
+  .ps-res > :nth-child(3) .ps-pos { grid-row: auto; }
+  .ps-res > :nth-child(3) .ps-fline { grid-column: 3; }
 }
