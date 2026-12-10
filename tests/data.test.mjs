@@ -167,3 +167,44 @@ test("perfect-schedule.json: spins are known, ten distinct teams a day, and each
     for (const r of rows) assert.ok(all.includes(r), `${r[ROW.name]} is in none of the day's spins`);
   }
 });
+
+const hasLanes = existsSync(new URL("lanes-schedule.json", dir)) && has;
+
+test("lanes-schedule.json: 365 days and 30 preseason boards, each a full 48-letter tiling of its answers", { skip: !hasLanes && "no lanes data" }, async () => {
+  const { COLS, ROWS, SIZE, adjacent, wordOf, puzzleFor } = await import("../site/js/lanescore.js");
+  const sched = read("lanes-schedule.json");
+  const players = read("players.json");
+  const known = new Set(players.map((p) => p[0]));
+  assert.equal(sched.days.length, 365);
+  assert.equal(sched.preseason.length, 30);
+  for (const [kind, list] of [["day", sched.days], ["pre", sched.preseason]]) {
+    list.forEach((d, i) => {
+      const where = `${kind} ${i + 1} (${d.c})`;
+      assert.equal(typeof d.c, "string");
+      assert.ok(d.c.length > 0, where);
+      assert.match(d.g, /^[A-Z]{48}$/, `${where} grid`);
+      assert.equal(d.g.length, SIZE);
+      const puz = puzzleFor(kind, i + 1, sched);
+      assert.equal(puz.grid, d.g);
+      assert.ok(d.w.length >= 5 && d.w.length <= 8, `${where} has ${d.w.length} theme words`);
+      assert.equal(puz.answers.length, d.w.length + 1);
+      const used = [];
+      for (const a of puz.answers) {
+        assert.equal(wordOf(d.g, a.path), a.word, `${where} path spells ${a.word}`);
+        assert.equal(new Set(a.path).size, a.path.length, `${where} ${a.word} reuses a square`);
+        for (let k = 1; k < a.path.length; k++) assert.ok(adjacent(a.path[k - 1], a.path[k]), `${where} ${a.word} step ${k}`);
+        for (const c of a.path) assert.ok(Number.isInteger(c) && c >= 0 && c < SIZE);
+        used.push(...a.path);
+        if (a.name) assert.ok(known.has(a.name), `${where}: ${a.name} is not in players.json`);
+      }
+      assert.equal(used.length, SIZE, `${where} covers the board`);
+      assert.deepEqual([...used].sort((x, y) => x - y), Array.from({ length: SIZE }, (_, c) => c), `${where} uses every square exactly once`);
+      assert.equal(new Set(puz.answers.map((a) => a.word)).size, puz.answers.length, `${where} repeats a word`);
+      // the full-court pass runs from one side to the opposite side
+      const span = puz.answers.find((a) => a.span);
+      const cols = span.path.map((c) => c % COLS), rows = span.path.map((c) => Math.floor(c / COLS));
+      const sides = (Math.min(...cols) === 0 && Math.max(...cols) === COLS - 1) || (Math.min(...rows) === 0 && Math.max(...rows) === ROWS - 1);
+      assert.ok(sides, `${where}: ${span.word} does not cross the board`);
+    });
+  }
+});
