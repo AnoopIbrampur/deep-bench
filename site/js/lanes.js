@@ -805,10 +805,10 @@ function exampleSVG() {
   const trail = [0, 4, 8, 7];
   const dots = Array.from({ length: 9 }, (_, c) => {
     const on = trail.includes(c);
-    return `<circle cx="${cx(c)}" cy="${cy(c)}" r="0.4" fill="${on ? "#22d3ee" : "#13243a"}" stroke="${on ? "#22d3ee" : "#2c4560"}" stroke-width="0.04"/>` +
-      `<text x="${cx(c)}" y="${cy(c) + 0.13}" text-anchor="middle" font-size="0.4" font-weight="700" fill="${on ? "#07111c" : "#c3cfdc"}" font-family="Geist Mono, ui-monospace, monospace">${letters[c]}</text>`;
+    return `<circle cx="${cx(c)}" cy="${cy(c)}" r="0.4" fill="${on ? "#70d7e5" : "#22314b"}" stroke="${on ? "#70d7e5" : "#3a4e72"}" stroke-width="0.04"/>` +
+      `<text x="${cx(c)}" y="${cy(c) + 0.13}" text-anchor="middle" font-size="0.4" font-weight="700" fill="${on ? "#0d1520" : "#d5cec2"}" font-family="Geist Mono, ui-monospace, monospace">${letters[c]}</text>`;
   }).join("");
-  const line = `<path d="${pathD(trail)}" fill="none" stroke="#22d3ee" stroke-width="0.16" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>`;
+  const line = `<path d="${pathD(trail)}" fill="none" stroke="#70d7e5" stroke-width="0.16" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>`;
   return `<svg class="ln-example" viewBox="0 0 3 3" role="img" aria-label="A three by three board. D, U, N, K are connected, two of the steps diagonal, spelling DUNK.">${line}${dots}</svg>`;
 }
 

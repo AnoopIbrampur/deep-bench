@@ -159,7 +159,7 @@ function tileHTML(c, i) {
 
 function repRow(idx, p, cells, { settled = false, mystery = false } = {}) {
   const { hits } = verdictCounts(cells);
-  const jersey = mystery || hits >= 5 ? "#34d399" : hits >= 3 ? "#5b84ff" : "#475569";
+  const jersey = mystery || hits >= 5 ? "#34d399" : hits >= 3 ? "#70d7e5" : "#475569";
   const cls = `rep-row${mystery ? " answer rise" : ""}${settled ? " in" : ""}`;
   const prefix = mystery ? "Mystery player" : `Guess ${idx + 1}`;
   const name = mystery

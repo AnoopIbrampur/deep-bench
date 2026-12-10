@@ -46,7 +46,7 @@ const setState = (s) => save(current.storageKey, s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fameOf = (id) => players[id][1];
 const years = (id) => (players[id][2] === players[id][3] ? `${players[id][2]}` : `${players[id][2]}–${players[id][3]}`);
-const JERSEY = { deep: "#5b84ff", bench: "#34d399", rotation: "#fbbf24", star: "#fb923c", miss: "#475569" };
+const JERSEY = { deep: "#70d7e5", bench: "#34d399", rotation: "#ffd166", star: "#fb923c", miss: "#475569" };
 // Four franchises came over from the ABA in 1976; those seasons aren't NBA records.
 const abaNote = (pr) => (["team", "team-era", "two-teams", "team-season"].includes(pr.c) && /Nuggets|Pacers|Nets|Spurs/.test(pr.t)
   ? `<p class="muted aba-note">NBA seasons only. ABA years don't count.</p>` : "");

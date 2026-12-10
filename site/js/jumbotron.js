@@ -12,10 +12,10 @@ const ROW = 9; // logical px between rows of seats
 const LOWER = 5; // rows behind the front one before the ribbon board
 const FONT = '"LED", "Geist Mono", ui-monospace, Menlo, monospace';
 export const SKIN = ["#f1c27d", "#8d5524", "#c68642", "#e0ac69"];
-const SHIRTS = ["#3b6cf6", "#06b6d4", "#e6edf5", "#5b84ff"]; // site tokens: blues, cyan, white
-const CONFETTI = ["#5eead4", "#3b6cf6", "#fbbf24", "#ffffff"];
-const AMBER = "#fbbf24";
-const MINT = "#5eead4";
+const SHIRTS = ["#70d7e5", "#3d5f92", "#f3ebdd", "#5b7fb5"]; // cyan, white and slate blues
+const CONFETTI = ["#70d7e5", "#ffd166", "#f3ebdd", "#ffd166"];
+const AMBER = "#ffd166";
+const CYAN = "#70d7e5";
 const ORANGE = "#fb923c";
 
 // The n most famous fitting players' names, uppercase, most famous first.
@@ -58,7 +58,7 @@ export function spriteSVG(jersey, skin) {
   const body = [
     r(2, 0, 4, 1, "#2b1a10"), r(2, 1, 4, 3, s), r(3, 2, 1, 1, "#111"), r(5, 2, 1, 1, "#111"),
     r(1, 4, 6, 4, j), r(3, 4, 2, 1, "#ffffff55"), r(0, 5, 1, 3, s), r(7, 5, 1, 3, s),
-    r(1, 8, 6, 2, "#e6edf5"),
+    r(1, 8, 6, 2, "#f3ebdd"),
     r(1, 10, 2, 1, s), r(5, 10, 2, 2, s), r(1, 11, 2, 1, "#fff"), r(5, 12, 2, 1, "#fff"),
   ].join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 14" width="30" height="35" shape-rendering="crispEdges" aria-hidden="true" focusable="false">${body}</svg>`;
@@ -130,7 +130,7 @@ export function createStage(canvas, { reduceMotion = false } = {}) {
     const shift = reduceMotion ? 0 : Math.floor(t / 90);
     for (let x = 1; x < W; x += 3) {
       const on = (x / 3 + shift) % 16 < 8;
-      c.fillStyle = on ? (x < W / 2 ? "#3b6cf6" : "#06b6d4") : "#13283f";
+      c.fillStyle = on ? (x < W / 2 ? "#ffd166" : "#70d7e5") : "#13283f";
       c.fillRect(x, y + 3, 1, 1);
     }
   }
@@ -141,7 +141,7 @@ export function createStage(canvas, { reduceMotion = false } = {}) {
     const rowY = (r) => L.floor - 10 - ROW * r - (upper && r > LOWER ? ROW : 0);
     const last = upper ? L.back - 1 : L.back;
     if (last) {
-      px(c, 0, rowY(last) - 3, W, L.floor - rowY(last) + 3, "#0a1726");
+      px(c, 0, rowY(last) - 3, W, L.floor - rowY(last) + 3, "#0a111b");
       px(c, 0, rowY(last) - 3, W, 1, "#1b3350");
     }
     for (let r = last; r >= 0; r--) {
@@ -169,8 +169,8 @@ export function createStage(canvas, { reduceMotion = false } = {}) {
     const dt = Math.min(3, last ? (t - last) / 16.67 : 1);
     last = t;
     // backdrop + dotted grid
-    px(c, 0, 0, W, h, "#0d1d30");
-    for (let y = 6; y < L.floor; y += 8) for (let x = 6; x < W; x += 8) px(c, x, y, 1, 1, "#2a4361");
+    px(c, 0, 0, W, h, "#0d1520");
+    for (let y = 6; y < L.floor; y += 8) for (let x = 6; x < W; x += 8) px(c, x, y, 1, 1, "#24344f");
     // confetti sits behind the board and the crowd, so it never covers the score
     confetti = confetti.filter((p) => p.y < L.floor);
     for (const p of confetti) {
@@ -182,7 +182,7 @@ export function createStage(canvas, { reduceMotion = false } = {}) {
     const bl = CX - bw / 2, y1 = top + 12 * z, y2 = top + 23 * z;
     if (z === 1) px(c, CX - 1, 0, 2, top, "#4a6580");
     else for (const x of [CX - bw / 4, CX + bw / 4]) px(c, x - 1, 0, 2, top, "#4a6580");
-    px(c, bl, top, bw, bh, "#22384f");
+    px(c, bl, top, bw, bh, "#2e4060");
     px(c, bl + 2, top + 2, bw - 4, bh - 4, "#050b13");
     c.fillStyle = "#0c1726";
     for (let y = top + 3; y < top + bh - 2; y += 2) for (let x = bl + 3; x < bl + bw - 2; x += 2) c.fillRect(x, y, 1, 1);
@@ -207,12 +207,12 @@ export function createStage(canvas, { reduceMotion = false } = {}) {
       if (clockText !== null) {
         const s = clockText.toUpperCase();
         c.font = `${7 * z}px ${FONT}`;
-        c.fillStyle = MINT;
+        c.fillStyle = CYAN;
         c.fillText(s, CX - c.measureText(s).width / 2, y2);
       } else if (clock !== null) {
         const s = `SHOT CLOCK ${String(clock).padStart(2, "0")}`;
         c.font = `${7 * z}px ${FONT}`;
-        c.fillStyle = clock <= 5 ? ORANGE : MINT;
+        c.fillStyle = clock <= 5 ? ORANGE : CYAN;
         c.fillText(s, CX - c.measureText(s).width / 2, y2);
       }
     } else {
@@ -257,7 +257,7 @@ export function createStage(canvas, { reduceMotion = false } = {}) {
             : "+" + Math.round(rev.points * (1 - Math.pow(1 - Math.min(1, (k - REEL_MS) / POINTS_MS), 3)));
           c.font = `${9 * z}px ${FONT}`;
         }
-        c.fillStyle = rev.miss ? ORANGE : MINT;
+        c.fillStyle = rev.miss ? ORANGE : CYAN;
         c.fillText(s, CX - c.measureText(s).width / 2, y2);
       }
     }
