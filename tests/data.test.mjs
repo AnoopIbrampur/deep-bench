@@ -235,3 +235,47 @@ test("starting.json: 365 days and 30 preseason sets, five distinct boards each w
     });
   }
 });
+
+const hasOne = existsSync(new URL("one.json", dir)) && existsSync(new URL("players.json", dir)) && existsSync(new URL("prompts.json", dir));
+
+test("one.json: 365 days and 30 preseason sets of five distinct known players, each with plenty of facts", { skip: !hasOne && "no One of One data" }, () => {
+  const d = read("one.json");
+  const rows = read("players.json");
+  const index = new Map(rows.map((p, i) => [p[4], i]));
+  const facts = new Map();
+  for (const p of read("prompts.json")) {
+    if (p.c === "name" || p.c === "two-teams") continue;
+    for (const i of p.a) facts.set(i, (facts.get(i) || 0) + 1);
+  }
+  const fold = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  assert.equal(d.days.length, 365);
+  assert.equal(d.preseason.length, 30);
+  for (const [kind, list] of [["day", d.days], ["pre", d.preseason]]) {
+    list.forEach((ids, i) => {
+      const where = `${kind} ${i + 1}`;
+      assert.equal(ids.length, 5, where);
+      assert.equal(new Set(ids).size, 5, `${where} repeats a player`);
+      for (const id of ids) {
+        assert.ok(index.has(id), `${where}: ${id} is not in players.json`);
+        assert.ok((facts.get(index.get(id)) || 0) >= 12, `${where}: ${rows[index.get(id)][0]} fits too few facts`);
+      }
+      const names = ids.map((id) => fold(rows[index.get(id)][0]));
+      assert.equal(new Set(names).size, 5, `${where} has two players with one name`);
+    });
+  }
+  // a star never repeats within 25 days: the first 75 of the pool are the two a day
+  const seen = new Map();
+  d.days.forEach((ids, n) => {
+    for (const id of [ids[0], ids[3]]) {
+      assert.ok(!seen.has(id) || n - seen.get(id) >= 25, `${id} comes back after ${n - seen.get(id)} days`);
+      seen.set(id, n);
+    }
+  });
+  const rest = new Map();
+  d.days.forEach((ids, n) => {
+    for (const id of [ids[1], ids[2], ids[4]]) {
+      assert.ok(!rest.has(id) || n - rest.get(id) >= 50, `${id} comes back after ${n - rest.get(id)} days`);
+      rest.set(id, n);
+    }
+  });
+});
