@@ -19,6 +19,8 @@ new ones drop at local midnight, and every game has an archive of past days.
   team and a decade. Draft one player from each and see if your five can go 82–0.
 - **[Passing Lanes](https://anoopibrampur.github.io/deep-bench/lanes/)**: connect letters to
   find the NBA names hiding on the board. One answer runs the full court and names the theme.
+- **[Starting Five](https://anoopibrampur.github.io/deep-bench/starting/)**: name the five most
+  famous players who fit each prompt. Three strikes and the board is over.
 
 ## Deep Cuts
 
@@ -46,10 +48,11 @@ stats.nba.com ──fetch.py──▶ data/raw/ (one JSON per player, resumable,
      prompts + players ──crossover.py──▶ site/data/crossover-schedule.json  two years of fillable grids
      careers + team records ──perfect.py, perfect-schedule.mjs──▶ site/data/perfect-*.json
      careers + prompts ──lanes.py─────▶ site/data/lanes-schedule.json      a year of letter boards
+     careers + lookups ─starting.py──▶ site/data/starting.json            a year of top fives
      prompts + players ──squads.py────▶ site/data/squads-schedule.json     two years of boards
                                │
   site/ (static HTML/CSS/JS, no build step) ──▶ GitHub Pages
-  index.html = hub · cuts/ = Deep Cuts · scout/ = Scouting Report · crossover/ = Crossover · squads/ = Squads · perfect/ = Perfect Season · lanes/ = Passing Lanes
+  index.html = hub · cuts/ = Deep Cuts · scout/ = Scouting Report · crossover/ = Crossover · squads/ = Squads · perfect/ = Perfect Season · lanes/ = Passing Lanes · starting/ = Starting Five
 ```
 
 **Who counts.** The lists lean generous. A college prompt takes anyone who went there,
@@ -172,6 +175,17 @@ NBA last names can be found on a typical board; those earn assists.
 **Themes.** Title teams since 1980, franchises by decade, colleges, career feats and shared
 first names come from the data. The clues, and 26 boards of basketball words, are hand-written.
 
+## Starting Five
+
+**Who counts as famous.** Deep Cuts' fame score is about careers. This game uses what people
+actually look up: each player's median daily English Wikipedia views over 60 days, weighted by
+that career score so a viral rookie doesn't outrank an All-Star. Three players who are mostly
+looked up for who they married are marked down by hand.
+
+**Clear top fives only.** A prompt is used only if fifth place beats sixth by at least 20%, and
+the same five players come out on top whether careers are weighted lightly or heavily. Of about
+1,500 prompts, 301 pass. Page views still lean toward current players.
+
 ## Run it
 
 ```bash
@@ -184,6 +198,8 @@ python3 pipeline/squads.py                  # Squads boards; re-checks future da
 .venv/bin/python pipeline/perfect.py        # Perfect Season pool + win model (no network)
 node pipeline/perfect-schedule.mjs          # Perfect Season spins
 python3 pipeline/lanes.py                   # Passing Lanes boards (no network)
+python3 pipeline/lookups.py                 # Wikipedia page views for Starting Five (about once a season)
+.venv/bin/python pipeline/starting.py       # Starting Five: refresh who fits each prompt
 python3 -m http.server -d site 8000
 ```
 
