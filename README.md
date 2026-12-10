@@ -21,6 +21,9 @@ new ones drop at local midnight, and every game has an archive of past days.
   find the NBA names hiding on the board. One answer runs the full court and names the theme.
 - **[Starting Five](https://anoopibrampur.github.io/deep-bench/starting/)**: name the five most
   famous players who fit each prompt. Three strikes and the board is over.
+- **[One of One](https://anoopibrampur.github.io/deep-bench/one/)**: you get an NBA player and
+  make the category. Pick one or two facts he fits; the fewer players in NBA history who fit,
+  the more you score, and a category only he fits is worth 100.
 
 ## Deep Cuts
 
@@ -50,9 +53,10 @@ stats.nba.com ──fetch.py──▶ data/raw/ (one JSON per player, resumable,
      careers + prompts ──lanes.py─────▶ site/data/lanes-schedule.json      a year of letter boards
      careers + lookups ─starting.py──▶ site/data/starting.json            a year of top fives
      prompts + players ──squads.py────▶ site/data/squads-schedule.json     two years of boards
+     lookups + prompts ──one.py───────▶ site/data/one.json                 a year of five-player days
                                │
   site/ (static HTML/CSS/JS, no build step) ──▶ GitHub Pages
-  index.html = hub · cuts/ = Deep Cuts · scout/ = Scouting Report · crossover/ = Crossover · squads/ = Squads · perfect/ = Perfect Season · lanes/ = Passing Lanes · starting/ = Starting Five
+  index.html = hub · cuts/ = Deep Cuts · scout/ = Scouting Report · crossover/ = Crossover · squads/ = Squads · perfect/ = Perfect Season · lanes/ = Passing Lanes · starting/ = Starting Five · one/ = One of One
 ```
 
 **Who counts.** The lists lean generous. A college prompt takes anyone who went there,
@@ -186,6 +190,23 @@ looked up for who they married are marked down by hand.
 the same five players come out on top whether careers are weighted lightly or heavily. Of about
 1609 prompts, 301 pass. Page views still lean toward current players.
 
+## One of One
+
+**Scoring.** Each of the day's five players is worth up to 100: `max(5, round(100 × (1 − ln(n) / ln(1000))))`
+where `n` is how many players fit your category. One player is 100, two is 90, five is 77, 25 is 53,
+100 is 33. A wrong fact costs 20, and the third wrong fact on a player leaves him at 0. The count is
+stored when you lock a fact, so a nightly data refresh never changes a score you already earned.
+
+**Facts.** Every prompt in `prompts.json` except the name and two-team ones: about 430 of them.
+The count for two facts is the number of players in both lists. The picker never sorts or marks
+facts by truth or by count; after the player is done, the end panel names who else fits and the
+rarest category the data holds for him (the smallest count over every one fact and every pair).
+
+**Who shows up.** `one.py` takes the 300 most looked-up players (the same Wikipedia-views score
+Starting Five uses) who fit at least 18 facts. The first 75 are stars; each day has two stars and
+three others, and a star never comes back within 25 days or anyone else within 50. The schedule is
+written once and is not part of the nightly refresh.
+
 ## Run it
 
 ```bash
@@ -200,6 +221,7 @@ node pipeline/perfect-schedule.mjs          # Perfect Season spins
 python3 pipeline/lanes.py                   # Passing Lanes boards (no network)
 python3 pipeline/lookups.py                 # Wikipedia page views for Starting Five (about once a season)
 .venv/bin/python pipeline/starting.py       # Starting Five: refresh who fits each prompt
+.venv/bin/python pipeline/one.py            # One of One: writes the schedule only if it is missing (--fresh before release)
 python3 -m http.server -d site 8000
 ```
 
