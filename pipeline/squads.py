@@ -162,14 +162,16 @@ def make_schedule(prompts: list[dict], players: list[list], days: int = DAYS, pr
 
 
 def live_days(today: date) -> int:
-    return max(0, (today - LAUNCH).days + 1)
+    """Days anyone can have played: tomorrow's board is already up east of here."""
+    return max(0, (today - LAUNCH).days + 2)
 
 
 def problems(schedule: dict, d: Data, kind: str) -> list[int]:
     bad = []
     for n in range(1, len(schedule[kind]) + 1):
         groups = [(t, ids) for t, _, ids in unpack_day(schedule, kind, n)]
-        if any(t not in d.sets for t, _ in groups) or not valid(groups, d):
+        if (any(t not in d.sets for t, _ in groups) or not valid(groups, d)
+                or not all(i in d.eligible for _, ids in groups for i in ids)):  # fame moved: a tile nobody knows
             bad.append(n)
     return bad
 

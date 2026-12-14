@@ -53,7 +53,7 @@ class RepairTest(unittest.TestCase):
                ["C", 3, [1020, 1021, 1022, 1023]], ["D", 4, [1030, 1031, 1032, 1033]]]
         sched = s.pack([day, day, day], [])
         prompts[1]["a"].append(0)  # player 1000 starts fitting B: every day breaks
-        new, notes = s.repair(sched, prompts, players, today=date(2026, 12, 10))  # days 1-2 are live
+        new, notes = s.repair(sched, prompts, players, today=date(2026, 12, 9))  # day 1, and day 2 east of here, are live
         self.assertEqual(s.unpack_day(new, "days", 1), day)
         self.assertEqual(s.unpack_day(new, "days", 2), day)
         self.assertTrue(s.valid([(t, ids) for t, _, ids in s.unpack_day(new, "days", 3)], s.Data(prompts, players)))
@@ -73,7 +73,8 @@ class RealDataTest(unittest.TestCase):
         for n in (1, 50, 730):
             day = s.unpack_day(sched, "days", n)
             self.assertEqual(sorted(lvl for _, lvl, _ in day), [1, 2, 3, 4])
-            self.assertTrue(all(i in d.eligible for _, _, ids in day for i in ids))
+            if n > live:  # a live board keeps its tiles even if fame has since moved
+                self.assertTrue(all(i in d.eligible for _, _, ids in day for i in ids))
 
 
 if __name__ == "__main__":
