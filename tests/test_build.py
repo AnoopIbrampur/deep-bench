@@ -166,6 +166,33 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(next(p for p in prompts if p["t"] == text)["a"], sorted([idx[1], idx[2]]))
         self.assertEqual(len(prompts), len(prompts0))
 
+    def test_views_lead_fame_but_scale_stays(self):
+        career = sorted(p.fame for p in self.players)
+        build.compute_fame(self.players, {2: 5000, 1: 10})  # the bench guy is the one people look up
+        self.assertGreater(self.by[2].fame, self.by[1].fame)
+        self.assertEqual(sorted(p.fame for p in self.players), career)
+
+    def test_no_views_is_career_only(self):
+        before = {p.pid: p.fame for p in self.players}
+        build.compute_fame(self.players, {})
+        self.assertEqual({p.pid: p.fame for p in self.players}, before)
+
+    def test_extend_keeps_published_days_and_prompt_order(self):
+        prompts = [{"t": f"p{i}", "c": c, "a": [0]} for i, c in enumerate(["team", "college", "season", "awards", "name"] * 6)]
+        schedule = build.make_schedule(prompts, days=40)
+        new = [{"t": "mate", "c": "teammate", "a": [1]}, {"t": "p0", "c": "team", "a": [9]}]
+        out, sched = build.extend([], prompts, schedule, new, keep_days=7)
+        self.assertEqual(out[:len(prompts)], prompts)
+        self.assertEqual([q["t"] for q in out[len(prompts):]], ["mate"])  # a known text is not added twice
+        self.assertEqual(sched[:7], schedule[:7])
+        self.assertEqual(len(sched), 40)
+        self.assertIn(len(out) - 1, {i for d in sched[7:] for i in d})
+
+    def test_every_category_has_a_group(self):
+        cats = {pr["c"] for pr in build.build_prompts(self.players)}
+        self.assertLessEqual(cats, set(build.GROUPS))
+        self.assertLessEqual(set(build.DAY_SLOTS), set(build.GROUPS.values()))
+
     def test_pct_rank_ties(self):
         self.assertEqual(build.pct_rank([5, 1, 5, 3]), [5 / 6, 0.0, 5 / 6, 1 / 3])
 

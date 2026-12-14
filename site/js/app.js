@@ -14,6 +14,7 @@ const CATS = {
   team: "Franchise", "team-era": "Franchise · era", "two-teams": "Journeyman", era: "Era",
   college: "College", "draft-team": "Draft", draft: "Draft", season: "Season mark",
   "team-season": "Franchise · season", career: "Career", name: "Name game", awards: "Hardware", titles: "Rings",
+  teammate: "Teammates", winners: "Team record",
 };
 
 let players, prompts, schedule, preseason, index, todays;

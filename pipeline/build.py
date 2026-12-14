@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import string
 import sys
 from collections import Counter, defaultdict
@@ -196,8 +197,24 @@ def pct_rank(values: list[float]) -> list[float]:
     return ranks
 
 
-def compute_fame(players: list[Player]) -> None:
-    """Fame blend: games, points, minutes (only where tracked) and accolades."""
+# Looked up mostly for who they married, not for basketball.
+TABLOID = {"Kris Humphries", "Tristan Thompson", "Iman Shumpert"}
+CAREER_NUDGE = 0.9  # how much a career counts next to being looked up (log views); ~0.9 puts Jared McCain just past George Gervin
+
+
+def load_views(raw: Path = RAW) -> dict[int, float]:
+    """Typical daily Wikipedia views per player (lookups.py), {} if never fetched."""
+    f = raw / "lookups.json"
+    return {int(k): v for k, v in json.loads(f.read_text()).items()} if f.exists() else {}
+
+
+def compute_fame(players: list[Player], views: dict[int, float] | None = None) -> None:
+    """Fame = how well known a player is today.
+
+    Mostly how often people look him up on Wikipedia (log views), nudged by his career
+    (games, points, minutes where tracked, and accolades), so a current rookie people
+    follow outranks an old star few people look up. Without views it is the career alone.
+    The result is spread over the same 0-1 values the career score has, so cutoffs elsewhere keep their meaning."""
     gp = pct_rank([num(p.career.get("GP")) for p in players])
     pts = pct_rank([num(p.career.get("PTS")) for p in players])
     has_min = [p.career.get("MIN") not in (None, "", 0) and p.from_year >= 1951 for p in players]
@@ -217,12 +234,28 @@ def compute_fame(players: list[Player]) -> None:
         )
     # Hardware on a log scale, not a percentile: percentiles saturate at the top,
     # which would rank long careers (Elvin Hayes) above peak legends (Jordan).
-    import math
     top_acc = max(acc) or 1
     acc_p = [math.log1p(a) / math.log1p(top_acc) for a in acc]
     for i, p in enumerate(players):
         m = min_pct[i] if has_min[i] else gp[i]  # pre-1951: no minutes, lean on games
         p.fame = round(0.25 * gp[i] + 0.25 * pts[i] + 0.1 * m + 0.4 * acc_p[i], 4)
+    if not views:
+        return
+    career = [p.fame for p in players]
+    seen = {p.pid: views[p.pid] * (0.2 if p.name in TABLOID else 1) for p in players if p.pid in views}
+    # No article linked: guess from players with a similar career (same tenth), not zero.
+    tenth = defaultdict(list)
+    for p in players:
+        if p.pid in seen:
+            tenth[min(int(p.fame * 10), 9)].append(seen[p.pid])
+    guess = {k: sorted(v)[len(v) // 2] for k, v in tenth.items()}
+    score = []
+    for p in players:
+        v = seen.get(p.pid, guess.get(min(int(p.fame * 10), 9), 0))
+        score.append(math.log1p(v) + CAREER_NUDGE * p.fame)
+    order = sorted(range(len(players)), key=lambda i: (score[i], career[i]))
+    for value, i in zip(sorted(career), order):
+        players[i].fame = value
 
 
 # ---------------------------------------------------------------- prompts
@@ -270,6 +303,11 @@ def build_prompts(players: list[Player]) -> list[dict]:
     # Decades
     for dec in range(1940, 2030, 10):
         add(f"Played in the NBA in the {dec}s", "era", [p for p in players if any(dec in decades(s.year) for s in p.seasons)])
+    for dec in range(1950, 2030, 10):
+        add(f"Made his NBA debut in the {dec}s", "era", [p for p in players if p.seasons and dec <= p.seasons[0].year < dec + 10])
+    for a, b in [(1980, 2000), (1990, 2010), (2000, 2020), (1970, 1990)]:
+        add(f"Played in both the {a}s and the {b}s", "era",
+            [p for p in players if any(a in decades(s.year) for s in p.seasons) and any(b in decades(s.year) for s in p.seasons)])
 
     # Draft
     # Colleges: anyone who went there, drafted or not (the draft record names the schools)
@@ -325,8 +363,48 @@ def build_prompts(players: list[Player]) -> list[dict]:
         ("Averaged a double-double in points and assists for a season (40+ games)", lambda r: per_game(r, "PTS") >= 10 and per_game(r, "AST") >= 10),
         ("Averaged 36+ minutes in a season (40+ games)", lambda r: r.get("MIN") not in (None, "") and per_game(r, "MIN") >= 36),
     ]
+    season_marks += [
+        ("Averaged 30+ points in a season (40+ games)", lambda r: per_game(r, "PTS") >= 30),
+        ("Averaged 15+ points in a season (40+ games)", lambda r: per_game(r, "PTS") >= 15),
+        ("Averaged 20 points, 5 rebounds and 5 assists in a season (40+ games)",
+         lambda r: per_game(r, "PTS") >= 20 and per_game(r, "REB") >= 5 and per_game(r, "AST") >= 5),
+        ("Averaged 5+ rebounds and 5+ assists in a season (40+ games)", lambda r: per_game(r, "REB") >= 5 and per_game(r, "AST") >= 5),
+        ("Averaged 6+ assists in a season (40+ games)", lambda r: per_game(r, "AST") >= 6),
+        ("Averaged 1.5+ blocks in a season (40+ games)", lambda r: per_game(r, "BLK") >= 1.5),
+        ("Averaged 1.5+ steals in a season (40+ games)", lambda r: per_game(r, "STL") >= 1.5),
+        ("Averaged 1+ steal and 1+ block in a season (40+ games)", lambda r: per_game(r, "STL") >= 1 and per_game(r, "BLK") >= 1),
+        ("Averaged 3+ made threes a game in a season (40+ games)", lambda r: per_game(r, "FG3M") >= 3),
+        ("Made 250+ threes in a season", lambda r: num(r.get("FG3M")) >= 250),
+        ("Shot 40%+ from three in a season (250+ attempts)", lambda r: num(r.get("FG3A")) >= 250 and num(r.get("FG3M")) / num(r.get("FG3A")) >= 0.4),
+        ("Shot 55%+ from the field in a season (500+ attempts)", lambda r: num(r.get("FGA")) >= 500 and num(r.get("FGM")) / num(r.get("FGA")) >= 0.55),
+        ("Shot under 60% from the line in a season (200+ attempts)", lambda r: num(r.get("FTA")) >= 200 and num(r.get("FTM")) / num(r.get("FTA")) < 0.6),
+        ("Took 8+ free throws a game in a season (40+ games)", lambda r: per_game(r, "FTA") >= 8),
+        ("Averaged 3+ offensive rebounds in a season (40+ games)", lambda r: per_game(r, "OREB") >= 3),
+        ("Averaged 40+ minutes in a season (40+ games)", lambda r: r.get("MIN") not in (None, "") and per_game(r, "MIN") >= 40),
+    ]
     for text, test in season_marks:
         add(text, "season", [p for p in players if season_hit(p, test)])
+
+    def rookie(p, test):
+        return bool(p.seasons) and p.seasons[0].gp >= 40 and test(p.seasons[0].stats)
+    add("Averaged 15+ points as a rookie (40+ games)", "season", [p for p in players if rookie(p, lambda r: per_game(r, "PTS") >= 15)])
+    add("Averaged 10+ points as a rookie (40+ games)", "season", [p for p in players if rookie(p, lambda r: per_game(r, "PTS") >= 10)])
+    add("Averaged 8+ rebounds as a rookie (40+ games)", "season", [p for p in players if rookie(p, lambda r: per_game(r, "REB") >= 8)])
+
+    def teams_in_a_season(p):
+        per = defaultdict(set)
+        for y, t, _ in p.stints:
+            per[y].add(t)
+        return max((len(v) for v in per.values()), default=0)
+    add("Played for two teams in one season (traded or cut mid-year)", "career", [p for p in players if teams_in_a_season(p) >= 2])
+    add("Played for three teams in one season", "career", [p for p in players if teams_in_a_season(p) >= 3])
+
+    def best_with(p, stat, line):
+        return {t for _, t, r in p.stints if t in FRANCHISES and num(r.get("GP")) >= 40 and per_game(r, stat) >= line}
+    add("Averaged 20+ points for two different franchises (40+ games each)", "season", [p for p in players if len(best_with(p, "PTS", 20)) >= 2])
+    add("Averaged 15+ points for three different franchises (40+ games each)", "season", [p for p in players if len(best_with(p, "PTS", 15)) >= 3])
+    add("Averaged 10+ rebounds for two different franchises (40+ games each)", "season", [p for p in players if len(best_with(p, "REB", 10)) >= 2])
+    add("Averaged 6+ assists for two different franchises (40+ games each)", "season", [p for p in players if len(best_with(p, "AST", 6)) >= 2])
 
     # Team-specific season marks (that team's games only, 40+ games)
     for tid in FRANCHISES:
@@ -359,6 +437,26 @@ def build_prompts(players: list[Player]) -> list[dict]:
         ("Played in the NBA in three different decades", lambda p: len(set().union(*(decades(s.year) for s in p.seasons))) >= 3),
         ("Played in the NBA after turning 38", lambda p: any(num(s.stats.get("PLAYER_AGE")) >= 38 for s in p.seasons)),
         ("Played in the NBA as a teenager (age 19 or younger)", lambda p: any(0 < num(s.stats.get("PLAYER_AGE")) <= 19 for s in p.seasons)),
+    ]
+    career_marks += [
+        ("Scored 25,000+ career points", lambda p: car("PTS")(p) >= 25000),
+        ("Scored 10,000+ career points", lambda p: car("PTS")(p) >= 10000),
+        ("Grabbed 5,000+ career rebounds", lambda p: car("REB")(p) >= 5000),
+        ("Dished 3,000+ career assists", lambda p: car("AST")(p) >= 3000),
+        ("Made 500+ career threes", lambda p: car("FG3M")(p) >= 500),
+        ("Made 1,500+ career threes", lambda p: car("FG3M")(p) >= 1500),
+        ("Blocked 500+ career shots", lambda p: car("BLK")(p) >= 500),
+        ("Recorded 1,000+ career steals", lambda p: car("STL")(p) >= 1000),
+        ("Played 800+ career games", lambda p: car("GP")(p) >= 800),
+        ("Played 10+ NBA seasons", lambda p: len(p.seasons) >= 10),
+        ("Played for 4+ different franchises", lambda p: len(p.franchises) >= 4),
+        ("Played 18+ NBA seasons", lambda p: len(p.seasons) >= 18),
+        ("Played just one NBA season", lambda p: len(p.seasons) == 1),
+        ("Started and ended his career with the same franchise, with others in between",
+         lambda p: len(p.franchises) >= 2 and p.stints and p.stints[0][1] == p.stints[-1][1] and p.stints[0][1] in FRANCHISES),
+        ("Debuted at age 20 or younger and played 10+ seasons",
+         lambda p: len(p.seasons) >= 10 and 0 < num(p.seasons[0].stats.get("PLAYER_AGE")) <= 20),
+        ("Played in the NBA after turning 36", lambda p: any(num(s.stats.get("PLAYER_AGE")) >= 36 for s in p.seasons)),
     ]
     for text, test in career_marks:
         add(text, "career", [p for p in players if test(p)])
@@ -412,11 +510,62 @@ def build_prompts(players: list[Player]) -> list[dict]:
                         members.append(p)
                         break
             add(f"Won a title with {fr(tid)}", "titles", members)
+        more = [
+            ("Made 10+ All-Star teams", "NBA All-Star", 10),
+            ("Made 3+ All-Star teams", "NBA All-Star", 3),
+            ("Made 3+ All-NBA teams", "All-NBA", 3),
+            ("Made 2+ All-Defensive teams", "All-Defensive Team", 2),
+            ("Won 2+ NBA championships", "NBA Champion", 2),
+            ("Was named NBA Player of the Week 5+ times", "NBA Player of the Week", 5),
+            ("Was named NBA Player of the Month at least once", "NBA Player of the Month", 1),
+            ("Was named Rookie of the Month at least once", "NBA Rookie of the Month", 1),
+        ]
+        for text, desc, k in more:
+            add(text, "awards", [p for p in players if p.award_count(desc) >= k])
+        add("Made All-NBA and All-Defensive teams", "awards",
+            [p for p in players if p.award_count("All-NBA") and p.award_count("All-Defensive Team")])
+        add("Made an All-Star team and played for 5+ franchises", "awards",
+            [p for p in players if p.award_count("NBA All-Star") and len(p.franchises) >= 5])
+
+        def won_as_rookie(p):
+            return bool(p.seasons) and any(a["DESCRIPTION"] == "NBA Champion" and a.get("SEASON") and int(a["SEASON"][:4]) == p.seasons[0].year
+                                           for a in p.awards)
+        add("Won a title in his rookie season", "awards", [p for p in players if won_as_rookie(p)])
         for dec in range(1950, 2030, 10):
             add(f"Won a title in the {dec}s", "titles",
                 [p for p in players if any(a["DESCRIPTION"] == "NBA Champion" and a.get("SEASON") and dec <= int(a["SEASON"][:4]) + 1 < dec + 10 for a in p.awards)])
 
+    # Teammates of the best-known players (same team, same season)
+    by_pid = {p.pid: p for p in players}
+    roster = defaultdict(set)
+    for p in players:
+        for y, t, _ in p.stints:
+            roster[t, y].add(p.pid)
+    for star in sorted(players, key=lambda p: (-p.fame, p.name))[:TEAMMATE_STARS]:
+        mates = set().union(*(roster[t, y] for y, t, _ in star.stints)) - {star.pid}
+        add(f"Was a teammate of {star.name}", "teammate", [by_pid[i] for i in sorted(mates)])
+
+    # Team success, from each franchise's season record
+    record = team_records()
+    if record:
+        def on(p, test):
+            return any(num(r.get("GP")) >= 40 and (t, y) in record and test(*record[t, y]) for y, t, r in p.stints)
+        add("Played 40+ games for a team that won 60+ (or 73%+ of its games)", "winners", [p for p in players if on(p, lambda w, l: w >= 60 or w / (w + l) >= 0.73)])
+        add("Played 40+ games for a team that won 65+", "winners", [p for p in players if on(p, lambda w, l: w >= 65)])
+        add("Played 40+ games for a team that won 20 or fewer (or under 25% of its games)", "winners", [p for p in players if on(p, lambda w, l: w <= 20 or w / (w + l) < 0.25)])
+        add("Played 40+ games for a 50-win team and a 50-loss team", "winners",
+            [p for p in players if on(p, lambda w, l: w >= 50) and on(p, lambda w, l: l >= 50)])
+
     return prompts
+
+
+TEAMMATE_STARS = 80
+
+
+def team_records(raw: Path = RAW) -> dict[tuple[int, int], tuple[int, int]]:
+    """{(team, season start year): (wins, losses)} from team-seasons.json, {} if absent."""
+    f = raw / "team-seasons.json"
+    return {(r[0], r[1]): (r[2], r[3]) for r in json.loads(f.read_text())} if f.exists() else {}
 
 
 def iqr(xs: list[float]) -> float:
@@ -443,19 +592,21 @@ GROUPS = {
     "draft-team": "team", "titles": "team",
     "college": "origin", "draft": "origin",
     "season": "stats", "career": "stats",
-    "awards": "history", "era": "history",
+    "awards": "history", "era": "history", "winners": "history",
+    "teammate": "teammate",
     "name": "name",
 }
-# One day's mix: two franchise prompts, two stat prompts, and one each of the rest.
-DAY_SLOTS = ["team", "origin", "stats", "history", "team", "stats", "name"]
+# One day's mix: two stat prompts, and one each of the rest.
+DAY_SLOTS = ["team", "origin", "stats", "history", "teammate", "stats", "name"]
 
 
 def make_schedule(prompts: list[dict], days: int = 730, seed: int = 9,
-                  exclude: set[int] | None = None) -> list[list[int]]:
+                  exclude: set[int] | None = None, recent: set[int] | None = None) -> list[list[int]]:
     """Balanced daily schedule. Each group is dealt from its own shuffled deck,
     reshuffled when exhausted, so a prompt never repeats until its group runs out.
     A day also avoids repeating a category when the decks allow it.
-    Prompts in `exclude` are never drawn (decks and the fallback both skip them)."""
+    Prompts in `exclude` are never drawn (decks and the fallback both skip them).
+    Prompts in `recent` (just played) go to the back of their group's first deal."""
     import random
 
     skip = exclude or set()
@@ -466,10 +617,14 @@ def make_schedule(prompts: list[dict], days: int = 730, seed: int = 9,
             decks[GROUPS[pr["c"]]].append(i)
     fallback = [i for i in range(len(prompts)) if i not in skip]
     queues: dict[str, list[int]] = {g: [] for g in decks}
+    if recent:
+        for g, deck in decks.items():
+            dealt = rnd.sample(deck, len(deck))
+            queues[g] = [i for i in dealt if i not in recent] + [i for i in dealt if i in recent]
 
     def draw(group: str, taken: set[int], used: set[str]) -> int:
-        if group not in decks:
-            group = rnd.choice(sorted(decks))
+        if group not in decks:  # e.g. no teammate prompts in a small build: a team prompt instead
+            group = "team" if "team" in decks else rnd.choice(sorted(decks))
         q = queues[group]
         # Prefer a category not yet used today; skipped candidates stay queued.
         for _ in range(2):
@@ -533,13 +688,14 @@ def player_rows(players: list[Player]) -> list[list]:
     return [[p.name, p.fame, p.from_year, p.to_year, p.pid] for p in players]
 
 
-def refresh(players: list[Player], old_players: list[list], old_prompts: list[dict]) -> tuple[list[list], list[dict]]:
+def refresh(players: list[Player], old_players: list[list], old_prompts: list[dict],
+            views: dict[int, float] | None = None) -> tuple[list[list], list[dict]]:
     """Recompute fame and prompt answers without moving anything that is already published.
 
     Player indices are append-only (so saved answers and the schedule stay valid), and
     the prompt list keeps its text, category and order. Returns (players_rows, prompts_rows).
     """
-    compute_fame(players)
+    compute_fame(players, views)
     by_pid = {p.pid: p for p in players}
     order = [row[4] for row in old_players]
     seen = set(order)
@@ -566,6 +722,49 @@ def refresh(players: list[Player], old_players: list[list], old_prompts: list[di
     return rows, out
 
 
+LAUNCH = (2026, 12, 9)  # puzzle #1, as in site/js/daily.js
+
+
+def day_number(today=None) -> int:
+    import datetime
+    today = today or datetime.date.today()
+    return (today - datetime.date(*LAUNCH)).days + 1
+
+
+def extend(players: list[list], prompts: list[dict], schedule: list[list[int]], new: list[dict],
+           keep_days: int, seed: int = 11) -> tuple[list[dict], list[list[int]]]:
+    """Append new prompts (already validated, answers as player keys) and re-deal every day after
+    `keep_days`. Days up to `keep_days` and every existing prompt's index stay exactly as published."""
+    have = {pr["t"] for pr in prompts}
+    prompts = prompts + [pr for pr in new if pr["t"] not in have]
+    kept = schedule[:keep_days]
+    recent = {i for day in kept[-30:] for i in day}
+    later = make_schedule(prompts, days=len(schedule) - len(kept), seed=seed, recent=recent)
+    return prompts, kept + later
+
+
+def run_extend(out: Path) -> int:
+    """Add prompts that the current build_prompts makes but prompts.json lacks; re-deal future days."""
+    rc = run_refresh(out)
+    if rc:
+        return rc
+    rows = json.loads((out / "players.json").read_text())
+    prompts = json.loads((out / "prompts.json").read_text())
+    schedule = json.loads((out / "schedule.json").read_text())
+    key = {r[4]: i for i, r in enumerate(rows)}
+    players = load_players()
+    compute_fame(players, load_views())
+    fresh, _ = validate(build_prompts(players))
+    new = [{"t": pr["t"], "c": pr["c"], "a": sorted(key[p.pid] for p in pr["m"])} for pr in fresh]
+    keep = min(len(schedule), day_number() + 1)  # tomorrow's puzzle is already live east of here
+    before = len(prompts)
+    prompts, schedule = extend(rows, prompts, schedule, new, keep)
+    (out / "prompts.json").write_text(json.dumps(prompts, separators=(",", ":"), ensure_ascii=False))
+    (out / "schedule.json").write_text(json.dumps(schedule, separators=(",", ":")))
+    print(f"extend: {len(prompts) - before} new prompts; days {keep + 1}-{len(schedule)} re-dealt")
+    return 0
+
+
 def write_meta(out: Path) -> None:
     """Stamp when the stats were fetched (the player index is re-fetched on every refresh)."""
     import datetime
@@ -588,7 +787,7 @@ def run_refresh(out: Path) -> int:
     if not players:
         print("no career data yet; run pipeline/fetch.py first")
         return 1
-    rows, prompts = refresh(players, old_players, old_prompts)
+    rows, prompts = refresh(players, old_players, old_prompts, load_views())
     paths["players"].write_text(json.dumps(rows, separators=(",", ":"), ensure_ascii=False))
     paths["prompts"].write_text(json.dumps(prompts, separators=(",", ":"), ensure_ascii=False))
     # schedule.json and preseason.json are deliberately left untouched (preseason only created if missing)
@@ -605,17 +804,21 @@ def run_refresh(out: Path) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", type=Path, default=OUT, help="output directory (default site/data)")
+    ap.add_argument("--extend", action="store_true",
+                    help="refresh, then append new prompts and re-deal days after tomorrow (published days stay)")
     ap.add_argument("--refresh", action="store_true",
                     help="update fame and answers in an existing build without changing prompts, order or schedule")
     args = ap.parse_args()
     out = args.out
+    if args.extend:
+        return run_extend(out)
     if args.refresh:
         return run_refresh(out)
     players = load_players()
     if not players:
         print("no career data yet; run pipeline/fetch.py first")
         return 1
-    compute_fame(players)
+    compute_fame(players, load_views())
     players.sort(key=lambda p: p.name)
     key = {p.pid: i for i, p in enumerate(players)}
     prompts, dropped = validate(build_prompts(players))

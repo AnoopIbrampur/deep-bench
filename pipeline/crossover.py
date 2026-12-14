@@ -29,6 +29,67 @@ TEAM_CATS = {"team"}
 SIDE_CATS = {"awards", "season", "career", "draft", "college", "era"}  # atomic criteria only
 
 SHORT = {
+    "Was drafted straight out of high school": "Drafted from high school",
+    "Shot 45%+ from three in a season (100+ attempts)": "45% 3PT season",
+    "Shot 60%+ from the field in a season (300+ attempts)": "60% FG season",
+    "Played all 82 games in a season": "Played all 82",
+    "Averaged 30+ points in a season (40+ games)": "30+ PPG season",
+    "Averaged 15+ points in a season (40+ games)": "15+ PPG season",
+    "Averaged 20 points, 5 rebounds and 5 assists in a season (40+ games)": "20/5/5 season",
+    "Averaged 5+ rebounds and 5+ assists in a season (40+ games)": "5 REB + 5 AST season",
+    "Averaged 6+ assists in a season (40+ games)": "6+ APG season",
+    "Averaged 1.5+ blocks in a season (40+ games)": "1.5+ BPG season",
+    "Averaged 1.5+ steals in a season (40+ games)": "1.5+ SPG season",
+    "Averaged 1+ steal and 1+ block in a season (40+ games)": "1 STL + 1 BLK season",
+    "Averaged 3+ made threes a game in a season (40+ games)": "3+ threes a game",
+    "Shot 40%+ from three in a season (250+ attempts)": "40% 3PT, 250+ tries",
+    "Shot 55%+ from the field in a season (500+ attempts)": "55% FG season",
+    "Shot under 60% from the line in a season (200+ attempts)": "Under 60% FT season",
+    "Took 8+ free throws a game in a season (40+ games)": "8+ FTA a game",
+    "Averaged 3+ offensive rebounds in a season (40+ games)": "3+ OREB season",
+    "Averaged 40+ minutes in a season (40+ games)": "40+ MPG season",
+    "Averaged 15+ points as a rookie (40+ games)": "15+ PPG rookie",
+    "Averaged 10+ points as a rookie (40+ games)": "10+ PPG rookie",
+    "Averaged 8+ rebounds as a rookie (40+ games)": "8+ RPG rookie",
+    "Played for two teams in one season (traded or cut mid-year)": "Two teams, one season",
+    "Played for three teams in one season": "Three teams, one season",
+    "Averaged 20+ points for two different franchises (40+ games each)": "20 PPG for 2 teams",
+    "Averaged 15+ points for three different franchises (40+ games each)": "15 PPG for 3 teams",
+    "Averaged 10+ rebounds for two different franchises (40+ games each)": "10 RPG for 2 teams",
+    "Averaged 6+ assists for two different franchises (40+ games each)": "6 APG for 2 teams",
+    "Played for 6+ different franchises": "6+ franchises",
+    "Played for 8+ different franchises": "8+ franchises",
+    "Scored 20,000+ career points": "20,000+ points",
+    "Scored 25,000+ career points": "25,000+ points",
+    "Scored 10,000+ career points": "10,000+ points",
+    "Grabbed 5,000+ career rebounds": "5,000+ rebounds",
+    "Dished 3,000+ career assists": "3,000+ assists",
+    "Made 500+ career threes": "500+ threes",
+    "Made 1,500+ career threes": "1,500+ threes",
+    "Blocked 500+ career shots": "500+ blocks",
+    "Recorded 1,000+ career steals": "1,000+ steals",
+    "Played 800+ career games": "800+ games",
+    "Played 10+ NBA seasons": "10+ seasons",
+    "Played for 4+ different franchises": "4+ franchises",
+    "Played 18+ NBA seasons": "18+ seasons",
+    "Started and ended his career with the same franchise, with others in between": "Came home to finish",
+    "Debuted at age 20 or younger and played 10+ seasons": "Debut ≤20, 10+ seasons",
+    "Played in the NBA after turning 36": "Played at 36+",
+    "Made 5+ All-Star teams": "5+ All-Stars",
+    "Made an All-NBA team": "All-NBA",
+    "Won NBA Finals MVP": "Finals MVP",
+    "Won Sixth Man of the Year": "Sixth Man award",
+    "Is in the Naismith Hall of Fame (as a player)": "Hall of Famer",
+    "Made an All-Star team but never won a title": "All-Star, no ring",
+    "Made 3+ All-Star teams": "3+ All-Stars",
+    "Made 3+ All-NBA teams": "3+ All-NBA",
+    "Made 2+ All-Defensive teams": "2+ All-Defense",
+    "Won 2+ NBA championships": "2+ titles",
+    "Was named NBA Player of the Month at least once": "Player of the Month",
+    "Was named Rookie of the Month at least once": "Rookie of the Month",
+    "Made All-NBA and All-Defensive teams": "All-NBA + All-Defense",
+    "Made an All-Star team and played for 5+ franchises": "All-Star, 5+ teams",
+    "Won a title in his rookie season": "Rookie-year ring",
     # awards
     "Made an All-Star team": "All-Star",
     "Won an NBA championship": "NBA champ",
@@ -91,6 +152,12 @@ def short_label(prompt: dict) -> str:
     if c == "college":
         return re.sub(r"^Went to college at ", "", t)
     if c == "era":
+        m = re.match(r"^Made his NBA debut in the (\d{4}s)$", t)
+        if m:
+            return f"Debut, {m.group(1)}"
+        m = re.match(r"^Played in both the (\d{4}s) and the (\d{4}s)$", t)
+        if m:
+            return f"{m.group(1)} & {m.group(2)}"
         return re.sub(r"^Played in the NBA in the ", "", t)
     m = re.match(r"^Was a first-round pick in the (\d{4}s)$", t)
     if m:
