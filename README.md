@@ -65,11 +65,18 @@ the 2000s), while a title counts for the year it was won. Nicknames, old names a
 names ("Penny Hardaway", "Ron Artest", "Steph Curry") all match. ABA seasons don't count, and
 prompts about the four ex-ABA franchises say so.
 
-**Fame score.** Every player gets a percentile blend of career games (25%),
-points (25%), minutes (10%; for pre-1951 players, whose minutes weren't
-recorded, games stand in) and hardware (40%): All-Star picks, All-NBA teams,
-MVPs, Finals MVPs and the Hall of Fame. Hardware is log-scaled rather than
-ranked, so peak legends (Jordan) aren't flattened to the level of long careers.
+**Fame score.** Fame means how well known a player is today. It is led by how often people
+look him up: his median daily English Wikipedia views over 60 days (`lookups.py`; Wikidata links
+each NBA player ID to its article, so there's no name matching). His career nudges that:
+`ln(views + 1) + 0.9 × career`, where the career score is a percentile blend of games (25%),
+points (25%), minutes (10%; for pre-1951 players, whose minutes weren't recorded, games stand in)
+and hardware (40%: All-Star picks, All-NBA teams, MVPs, Finals MVPs, the Hall of Fame, log-scaled
+so peak legends aren't flattened to the level of long careers). The ranking is then spread over the
+career score's own 0–1 values, so cutoffs elsewhere keep their meaning. A player with no linked
+article gets the typical views of players with a similar career, and three players looked up
+mostly for who they married are marked down. Until 2026-12-14 fame was the career score alone,
+which ranked Jared McCain 2,378th and George Gervin 51st even though McCain is looked up about
+twice as often; now they're 267th and 298th, and Victor Wembanyama is 11th.
 
 **Rarity score.** An answer is ranked only against the other players who also
 fit that prompt: `1 + 99 × (share of valid answers more famous than you)`.
@@ -78,10 +85,18 @@ Every prompt runs the full 1–100 range, whether 30 players fit or 1,000.
 **Prompts.** Each prompt is a predicate computed from the fetched data, so
 every valid answer can be checked. They cover franchises (counting every
 city and name), franchise × decade, players who suited up for two given
-franchises, draft (college, team, pick, undrafted), single-season marks (40+ games), career
-totals, awards and titles, and name games. The build drops any prompt with
-fewer than 25 valid answers or too little fame spread. Each day gets two
-franchise prompts, two stat prompts and one each of draft, history and names.
+franchises, draft (college, team, pick, undrafted), single-season and rookie marks (40+ games),
+career totals, mid-season trades, scoring for several franchises, awards and titles, debut
+decades, team records (a 65-win team, a 20-win team), teammates of the 76 best-known players
+("Was a teammate of Zion Williamson"), and name games. The build drops any prompt with
+fewer than 25 valid answers or too little fame spread. Each day gets one franchise prompt,
+one draft or college prompt, two stat prompts, and one each of history, teammates and names,
+so a stat prompt comes back about every five weeks.
+
+**Adding prompts.** `build.py --extend` appends any new prompt that passes validation and
+re-deals only the days after tomorrow (tomorrow's puzzle is already live east of here), so
+published days, the preseason pack and every existing prompt's index stay as they were.
+Never run a plain `build.py` on the live data: it re-sorts players and rewrites the whole schedule.
 
 **Archive.** Every past day can be replayed from the Archive (`#d/N`), plus a
 30-puzzle preseason pack (`#p/N`) so the archive wasn't empty at launch. The
@@ -141,7 +156,8 @@ there is exactly one solution.
 
 **Names you can place.** Tiles are players whose careers ended in 1992 or later with a
 solid fame score, 80s stars, or all-time legends; players who share a name with someone
-else are left out. Levels 1–4 go from the most familiar link (a franchise) to the
+else are left out. When fame moves, the nightly run redraws any future board with a tile
+that no longer qualifies; boards already live stay as they were. Levels 1–4 go from the most familiar link (a franchise) to the
 trickiest (a season stat or a first name).
 
 **Hints.** Three a board, and they never cost a mistake. The first shows the link of the
@@ -186,9 +202,8 @@ first names come from the data. The clues, and 26 boards of basketball words, ar
 
 ## Starting Five
 
-**Who counts as famous.** Deep Cuts' fame score is about careers. This game uses what people
-actually look up: each player's median daily English Wikipedia views over 60 days, weighted by
-that career score so a viral rookie doesn't outrank an All-Star. Three players who are mostly
+**Who counts as famous.** Each player's median daily English Wikipedia views over 60 days,
+multiplied by the square of the shared fame score, so a viral rookie doesn't outrank an All-Star. Three players who are mostly
 looked up for who they married are marked down by hand.
 
 **Clear top fives only.** A prompt is used only if fifth place beats sixth by at least 20%, and
@@ -217,14 +232,14 @@ written once and is not part of the nightly refresh.
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python pipeline/fetch.py all      # slow: ~10k throttled calls, resumable
-.venv/bin/python pipeline/build.py
+python3 pipeline/lookups.py                 # Wikipedia page views: drives fame (the nightly job refreshes it weekly)
+.venv/bin/python pipeline/build.py          # first build only; afterwards --refresh, or --extend to add prompts
 .venv/bin/python pipeline/scout.py          # Scouting Report: ~31 calls (rosters + standings)
 python3 pipeline/crossover.py               # Crossover grids (no network)
 python3 pipeline/squads.py                  # Squads boards; re-checks future days (no network)
 .venv/bin/python pipeline/perfect.py        # Perfect Season pool + win model (no network)
 node pipeline/perfect-schedule.mjs          # Perfect Season spins
 python3 pipeline/lanes.py                   # Passing Lanes boards (no network)
-python3 pipeline/lookups.py                 # Wikipedia page views for Starting Five (about once a season)
 .venv/bin/python pipeline/starting.py       # Starting Five: refresh who fits each prompt
 .venv/bin/python pipeline/one.py            # One of One: writes the schedule only if it is missing (--fresh before release)
 python3 -m http.server -d site 8000
@@ -247,12 +262,14 @@ Full build from stats.nba.com on 2026-12-09 (regular season, 1946–47 to 2026�
 - **5,187** have award histories (All-Star, All-NBA, MVP, titles, Hall of Fame…).
 - **646** prompts passed validation (25+ valid answers and a real fame spread);
   604 candidates were dropped. Counts by type are in `data/build_summary.json`.
+  **326** more were added on 2026-12-14 with `--extend`, for **972** in all.
 - Spot-checked against known facts before publishing (career points for Kareem,
   Jordan, Wilt and LeBron; title and MVP counts; undrafted players; mid-season trades;
   franchise relocations; titles by franchise). All matched.
 
 **Staying current.** `scripts/refresh-local.sh` re-fetches every active player
-(~520) and all 30 rosters, recomputes fame and answer lists, runs the tests, and commits and pushes,
+(~520) and all 30 rosters, re-fetches Wikipedia views once a week, recomputes fame and answer
+lists, runs the tests, and commits and pushes,
 which redeploys the site. It never adds, drops or reorders prompts, so a day's puzzle can't
 change under you. It runs locally because stats.nba.com times out when called from
 GitHub-hosted runners (tested 2026-12-09). The `refresh.yml` workflow is kept as a
