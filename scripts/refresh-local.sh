@@ -9,6 +9,10 @@ echo "== $(date) =="
 cd "$(dirname "$0")/.."
 git pull -q --rebase
 .venv/bin/python pipeline/fetch.py refresh
+# Once a week, how often people look each player up (drives fame). A Wikipedia hiccup keeps last week's numbers.
+if [ -z "$(find data/raw/lookups.json -mtime -7 2>/dev/null)" ]; then
+  python3 pipeline/lookups.py || echo "lookups failed; keeping the old ones"
+fi
 .venv/bin/python pipeline/build.py --refresh
 .venv/bin/python pipeline/scout.py
 python3 pipeline/crossover.py

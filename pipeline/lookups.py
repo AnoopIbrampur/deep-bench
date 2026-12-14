@@ -3,7 +3,7 @@ over the last 60 days. A median, so one big game or an obituary doesn't decide i
 
   python3 pipeline/lookups.py     # writes data/raw/lookups.json  {NBA player id: views a day}
 
-Wikidata links NBA ids to articles, so no name matching. Run by hand, about once a season.
+Wikidata links NBA ids to articles, so no name matching. The nightly job runs it once a week.
 """
 import json
 import statistics
