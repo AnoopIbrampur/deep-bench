@@ -7,7 +7,8 @@ set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 echo "== $(date) =="
 cd "$(dirname "$0")/.."
-git pull -q --rebase
+# --autostash: a run that dies halfway (network drop) leaves fetched files behind; don't let them block the next night.
+git pull -q --rebase --autostash
 .venv/bin/python pipeline/fetch.py refresh
 # Once a week, how often people look each player up (drives fame). A Wikipedia hiccup keeps last week's numbers.
 if [ -z "$(find data/raw/lookups.json -mtime -7 2>/dev/null)" ]; then
