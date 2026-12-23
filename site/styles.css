@@ -530,15 +530,30 @@ a.ghost { display: inline-flex; align-items: center; min-height: 44px; padding-t
 }
 .xo-corner b { color: var(--amber); font: 650 26px/1 var(--mono); letter-spacing: -0.03em; }
 .xo-corner small { font: 500 10px var(--mono); text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-top: 3px; }
+/* A header holds a team logo or a label in scoreboard lettering (gridhead.js). Both are sized from the box
+   (cqw, cqh), so they always fit and never stretch it. --max caps the lettering, --logo the logo's height. */
 .xo-h {
-  display: flex; align-items: center; min-width: 0; min-height: 44px; padding: 4px 6px; overflow: hidden;
-  border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line);
-  font-size: 11px; line-height: 1.15; font-weight: 600; color: var(--ink-2);
-  overflow-wrap: anywhere; transition: border-color 0.16s var(--ease-out), color 0.16s var(--ease-out), background 0.16s var(--ease-out);
+  --max: 24px; --logo: 46px;
+  position: relative; display: grid; place-items: center; min-width: 0; min-height: 44px; padding: 4px 3px; overflow: hidden;
+  container-type: size;
+  border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink);
+  transition: border-color 0.16s var(--ease-out), background 0.16s var(--ease-out);
 }
-.xo-h span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; min-width: 0; }
-.xo-h.col { justify-content: center; text-align: center; }
-.xo-h.hl { color: var(--ink); border-color: rgba(112, 215, 229, 0.7); background: var(--pulse-soft); }
+.xo-h.hl { border-color: rgba(112, 215, 229, 0.7); background: var(--pulse-soft); }
+.xo-logo { position: absolute; left: 50%; top: 50%; width: 44px; height: auto; max-width: none; transform: translate(-50%, -50%); }
+.xo-lab { display: grid; justify-items: center; row-gap: 0.14em; font: 400 11px/1 var(--mono); text-align: center; text-transform: uppercase; }
+.xo-lab b { font-weight: 400; }
+.xo-lab small { font-size: 9.5px; color: var(--muted); }
+.xo-lab i { display: block; font-style: normal; white-space: nowrap; }
+.xo-lab u { text-decoration: none; text-transform: none; }
+@supports (width: 1cqw) {
+  .xo-logo { width: min(100cqw / var(--w), min(100cqh, var(--logo)) / var(--h)); }
+  .xo-lab {
+    --big: min(var(--max), 100cqh / (var(--bl) + 0.72 * var(--sl, 0) + 0.14), 100cqw / (0.57 * var(--bn)));
+    font-size: var(--big);
+  }
+  .xo-lab small { font-size: min(max(9.5px, 0.72 * var(--big)), 100cqw / (0.57 * var(--sn))); }
+}
 
 .xo-cell {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -608,7 +623,7 @@ a.ghost { display: inline-flex; align-items: center; min-height: 44px; padding-t
 @media (min-width: 561px) {
   .xo-grid { grid-template-columns: 96px repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 480px; }
   .xo-cell { aspect-ratio: 5 / 4; }
-  .xo-h { font-size: 12.5px; padding: 6px 10px; }
+  .xo-h { --max: 26px; --logo: 60px; padding: 4px 6px; }
   .xo-last { font-size: 15px; }
   .xo-cell.long .xo-last { font-size: 13.5px; }
   .xo-cell.xlong .xo-last { font-size: 13px; white-space: nowrap; overflow-wrap: normal; }
@@ -1364,7 +1379,11 @@ body.ln-body main { padding-top: 16px; }
     grid-template-columns: clamp(116px, 11vw, 176px) repeat(3, minmax(0, 1fr)); grid-template-rows: auto repeat(3, minmax(96px, 1fr));
   }
   .xg-card .xo-cell { aspect-ratio: auto; border-radius: 4px; }
-  .xg-card .xo-h { font-size: clamp(13px, 1.2vw, 18px); padding: 10px 12px; }
+  .xg-card .xo-h { --max: clamp(28px, 2.4vw, 36px); --logo: 96px; padding: 8px 10px; }
+  /* column headers are wide and short here, so the small part goes on one line */
+  .xg-card .xo-h.col .xo-lab { --big: min(var(--max), 100cqh / (var(--bl) + 0.72 * min(1, var(--sl, 0)) + 0.14), 100cqw / (0.57 * var(--bn))); }
+  .xg-card .xo-h.col small { font-size: min(max(9.5px, 0.72 * var(--big)), 100cqw / (0.57 * var(--st))); }
+  .xg-card .xo-h.col small i { display: inline; }
   .xg-card .xo-corner b { font-size: 38px; }
   .xg-card .xo-corner { padding: 10px 0; }
   .xg-card .xo-last { font-size: clamp(16px, 1.6vw, 25px); }

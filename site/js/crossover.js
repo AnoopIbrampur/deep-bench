@@ -6,6 +6,7 @@ import {
   SHOTS, CELLS, MAX_POINTS, SITE_URL, R, SCORE_BANDS, gridFor, cellAnswers, filledShots, usedIds, judge,
   summarize, sanitizeState, shareText, cellInfo, nameParts, suggest, summarizeCrossover,
 } from "./crossovercore.js";
+import { headHTML, labelHTML, logoURL } from "./gridhead.js";
 
 const KEY = "deepbench:crossover:v1";
 const app = document.getElementById("app");
@@ -225,6 +226,7 @@ function renderIntro() {
   stage = createStage(app.querySelector(".arena canvas"), { reduceMotion: reducedMotion() });
   stage.setTicker(tickerText());
   stage.setClockText(current.live ? "TODAY'S GRID" : "PRACTICE GRID");
+  for (const c of [...grid.rows, ...grid.cols]) if (logoURL(c)) new Image().src = logoURL(c); // ready before the grid opens
   document.getElementById("start").onclick = () => {
     st.started = true;
     persist();
@@ -238,10 +240,10 @@ function clockText() {
 }
 
 function gridHTML() {
-  const head = grid.cols.map((c, k) => `<div class="xo-h col" data-col="${k}" title="${esc(c[0])}"><span>${esc(c[1])}</span></div>`).join("");
+  const head = grid.cols.map((c, k) => `<div class="xo-h col" data-col="${k}" title="${esc(c[0])}">${headHTML(c, "col")}</div>`).join("");
   let body = "";
   for (let r = 0; r < 3; r++) {
-    body += `<div class="xo-h row" data-row="${r}" title="${esc(grid.rows[r][0])}"><span>${esc(grid.rows[r][1])}</span></div>`;
+    body += `<div class="xo-h row" data-row="${r}" title="${esc(grid.rows[r][0])}">${headHTML(grid.rows[r], "row")}</div>`;
     for (let c = 0; c < 3; c++) body += `<button type="button" class="xo-cell" data-cell="${r * 3 + c}" aria-pressed="false"></button>`;
   }
   return `<div class="xo-grid" id="grid" role="group" aria-label="Crossover grid">
@@ -282,10 +284,16 @@ function renderPlay() {
   stage.setClockText(clockText());
   const rail = document.getElementById("rail");
 
-  document.getElementById("grid").addEventListener("click", (e) => {
+  const gridEl = document.getElementById("grid");
+  gridEl.addEventListener("click", (e) => {
     const b = e.target.closest(".xo-cell");
     if (b) onCell(Number(b.dataset.cell));
   });
+  // a logo that can't load gives way to the team's name (image errors don't bubble, so catch them on the way down)
+  gridEl.addEventListener("error", (e) => {
+    const h = e.target.matches(".xo-logo") && e.target.closest(".xo-h");
+    if (h) h.innerHTML = labelHTML(["", e.target.alt], h.classList.contains("col") ? "col" : "row");
+  }, true);
 
   if (st.done) {
     revealed = true;
@@ -749,7 +757,7 @@ function renderHow() {
       <h2>Fill the 3×3 grid with ${SHOTS} shots.</h2>
       <p>Every square sits where a row and a column meet. Name an NBA player, past or present, who fits both.</p>
       <ul class="how-list">
-        <li><b>Pick a square</b>, then type a player's name and choose from the list. The headers show the short version of each criterion, and the full wording appears under the grid.</li>
+        <li><b>Pick a square</b>, then type a player's name and choose from the list. A logo means he played for that team; other headers are a short version. The full wording appears under the grid.</li>
         <li><b>${SHOTS} shots for the whole grid.</b> Every guess uses one, right or wrong. A wrong guess leaves the square open. A name we can't find, or a player already on your grid, doesn't cost a shot.</li>
         <li><b>Each player once.</b> The same player can't fill two squares.</li>
         <li><b>Rarer scores more.</b> A square scores 1 to 100 by how famous your player is among everyone who fits it: the most famous fit scores 1, the deepest cut scores 100. A full grid is worth up to ${MAX_POINTS}.</li>
