@@ -141,6 +141,12 @@ other, and 9 different players can fill all 9 squares (checked with a bipartite 
 The schedule stores criteria by their text; the page works out each square's answers from
 the current data, so players who qualify later are accepted too.
 
+**The grid is sixteen boxes of one size.** Teams appear as their logos and every other
+criterion in the scoreboard font, a big part with a small caption ("25+" over "PPG season").
+The page adds them when it draws a grid, so past, present and future days all get them and the
+schedule file only holds text. Logos load from the NBA's own server; if one can't, the team's
+name takes its place.
+
 **Scoring.** 9 shots for the whole grid; a wrong player costs a shot and a player can be
 used once. A correct square scores 1–100 by rarity, exactly like Deep Cuts: the most
 famous player who fits scores 1, the deepest cut 100. After the game every square shows
@@ -289,7 +295,7 @@ To stop it: `launchctl bootout gui/$(id -u)/com.deepbench.refresh`.
 ## Credits
 
 Player data from stats.nba.com via [nba_api](https://github.com/swar/nba_api).
-Not affiliated with the NBA. The mechanic, where rarer correct answers score
+Not affiliated with the NBA; team logos belong to their teams. The mechanic, where rarer correct answers score
 more, is a classic trivia idea; Scouting Report uses the familiar guess-the-player
 format, Crossover the familiar two-criteria grid and Squads the familiar
 find-the-groups puzzle. All are original games built around those ideas.
