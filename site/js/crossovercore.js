@@ -15,6 +15,12 @@ export function puzzleDate(kind, n) {
   return dateForDay(kind === "pre" ? 1 : n);
 }
 
+// Colleges the data spells out, by the name everyone uses.
+const KNOWN_AS = {
+  "California-Los Angeles": "UCLA", "Nevada-Las Vegas": "UNLV", Connecticut: "UConn", "St. John's (NY)": "St. John's",
+  "Louisiana State": "LSU", "Southern California": "USC", "North Carolina State": "NC State",
+};
+
 // schedule: {criteria: [[text, short], ...], days: [[r1,r2,r3,c1,c2,c3], ...], preseason: [...]}
 export function gridFor(kind, n, schedule) {
   let g;
@@ -24,7 +30,10 @@ export function gridFor(kind, n, schedule) {
     g = schedule.days[(((n - 1) % len) + len) % len];
   }
   if (!g) return null;
-  const at = (k) => schedule.criteria[g[k]];
+  const at = (k) => {
+    const [text, short] = schedule.criteria[g[k]];
+    return [text, KNOWN_AS[short] || short];
+  };
   return { rows: [at(0), at(1), at(2)], cols: [at(3), at(4), at(5)] };
 }
 

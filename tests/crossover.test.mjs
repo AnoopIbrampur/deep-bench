@@ -33,6 +33,8 @@ test("gridFor: days wrap, preseason indexes, labels", () => {
   assert.deepEqual(gridFor("day", 3, schedule).rows.map((r) => r[1]), ["A", "B", "C"]); // wraps
   assert.equal(gridFor("pre", 1, schedule).rows[0][0], "B text");
   assert.equal(gridFor("pre", 9, schedule), null);
+  const spelled = { criteria: [["Went to college at California-Los Angeles", "California-Los Angeles"], ["Went to college at Duke", "Duke"]], days: [[0, 1, 1, 1, 1, 1]] };
+  assert.deepEqual(gridFor("day", 1, spelled).rows.slice(0, 2).map((r) => r[1]), ["UCLA", "Duke"]); // the name people know
 });
 
 test("cellAnswers intersects row and column ids (rows -> ids via players)", () => {
