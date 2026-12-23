@@ -6,7 +6,7 @@ import {
   SHOTS, CELLS, MAX_POINTS, SITE_URL, R, SCORE_BANDS, gridFor, cellAnswers, filledShots, usedIds, judge,
   summarize, sanitizeState, shareText, cellInfo, nameParts, suggest, summarizeCrossover,
 } from "./crossovercore.js";
-import { headHTML, labelHTML, logoURL } from "./gridhead.js";
+import { headHTML, labelHTML, logoURL, surnameHTML } from "./gridhead.js";
 
 const KEY = "deepbench:crossover:v1";
 const app = document.getElementById("app");
@@ -240,10 +240,10 @@ function clockText() {
 }
 
 function gridHTML() {
-  const head = grid.cols.map((c, k) => `<div class="xo-h col" data-col="${k}" title="${esc(c[0])}">${headHTML(c, "col")}</div>`).join("");
+  const head = grid.cols.map((c, k) => `<div class="xo-h" data-col="${k}" title="${esc(c[0])}">${headHTML(c)}</div>`).join("");
   let body = "";
   for (let r = 0; r < 3; r++) {
-    body += `<div class="xo-h row" data-row="${r}" title="${esc(grid.rows[r][0])}">${headHTML(grid.rows[r], "row")}</div>`;
+    body += `<div class="xo-h" data-row="${r}" title="${esc(grid.rows[r][0])}">${headHTML(grid.rows[r])}</div>`;
     for (let c = 0; c < 3; c++) body += `<button type="button" class="xo-cell" data-cell="${r * 3 + c}" aria-pressed="false"></button>`;
   }
   return `<div class="xo-grid" id="grid" role="group" aria-label="Crossover grid">
@@ -292,7 +292,7 @@ function renderPlay() {
   // a logo that can't load gives way to the team's name (image errors don't bubble, so catch them on the way down)
   gridEl.addEventListener("error", (e) => {
     const h = e.target.matches(".xo-logo") && e.target.closest(".xo-h");
-    if (h) h.innerHTML = labelHTML(["", e.target.alt], h.classList.contains("col") ? "col" : "row");
+    if (h) h.innerHTML = labelHTML(["", e.target.alt]);
   }, true);
 
   if (st.done) {
@@ -322,13 +322,11 @@ function cellContent(i) {
   if (f) {
     const p = byId.get(f.id);
     const { first, last } = nameParts(p ? p[R.name] : "");
-    const b = band(f.pts);
-    const len = last.length;
     return {
-      cls: `filled b-${b}${len >= 12 ? " xlong" : len >= 9 ? " long" : ""}`,
+      cls: `filled b-${band(f.pts)}`,
       label: `${rc}: ${p ? p[R.name] : "player"}, ${f.pts} points`,
       title: p ? p[R.name] : "",
-      html: `<span class="xo-last">${esc(last)}</span>${first ? `<span class="xo-first">${esc(first)}</span>` : ""}<span class="xo-pts">${f.pts}</span>`,
+      html: `${surnameHTML(last)}${first ? `<span class="xo-first">${esc(first)}</span>` : ""}<span class="xo-pts">${f.pts}</span>`,
     };
   }
   if (st.done && cellIds[i] && cellIds[i].length) {
@@ -338,12 +336,11 @@ function cellContent(i) {
     const ex = cellInfo(free.length ? free : cellIds[i], fameOf).most;
     const p = byId.get(ex);
     const { first, last } = nameParts(p ? p[R.name] : "");
-    const len = last.length;
     return {
-      cls: `ghost${len >= 12 ? " xlong" : len >= 9 ? " long" : ""}`,
+      cls: "ghost",
       label: `${rc}: empty. Example answer: ${p ? p[R.name] : ""}`,
       title: p ? `Example: ${p[R.name]}` : "",
-      html: `<span class="xo-last">${esc(last)}</span>${first ? `<span class="xo-first">${esc(first)}</span>` : ""}<span class="xo-eg">e.g.</span>`,
+      html: `${surnameHTML(last)}${first ? `<span class="xo-first">${esc(first)}</span>` : ""}<span class="xo-eg">e.g.</span>`,
     };
   }
   return { cls: "open", label: `${rc}: empty`, title: "", html: `<span class="xo-plus" aria-hidden="true">+</span>` };
@@ -374,7 +371,10 @@ function paintGrid(pop = false) {
   paintHeaders();
   const s = summarize(st);
   const left = document.getElementById("shotsleft");
-  if (left) left.textContent = s.shotsLeft;
+  if (left) {
+    left.textContent = s.shotsLeft;
+    left.nextElementSibling.textContent = s.shotsLeft === 1 ? "shot" : "shots";
+  }
   const grid_ = document.getElementById("grid");
   if (grid_) grid_.setAttribute("aria-label", `Crossover grid, ${plural(s.shotsLeft, "shot", "shots")} left`);
   document.getElementById("eyebrow").textContent = st.done

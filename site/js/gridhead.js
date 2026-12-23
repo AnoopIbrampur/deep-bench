@@ -1,8 +1,9 @@
 // What a Crossover header box shows: the team's logo, or the criterion in scoreboard lettering.
-// Strings only, so Node can test it. styles.css turns the counts set here into exact sizes.
+// Strings only, so Node can test it. All sixteen boxes in the grid are the same size, and everything here is
+// relative to that box, so a header looks the same in a row or a column, on a phone or a laptop.
 
 // Label -> [NBA team id, width and height of the artwork as a share of the logo file's square].
-// The files carry empty margins; the shares let every logo fill its box.
+// The files carry empty margins; the shares let every logo cover the same area, wide or tall.
 const TEAMS = {
   Hawks: [1610612737, 0.78, 0.78],
   Celtics: [1610612738, 0.74, 0.85],
@@ -47,75 +48,92 @@ export function logoURL(item) {
   return t ? `https://cdn.nba.com/logos/nba/${t[0]}/primary/D/logo.svg` : null;
 }
 
-// Splits a label into the part to shout and the part to say: "25+ PPG season" is a big 25+ over PPG season,
-// "1st-rounder, 1990s" a small 1st-rounder over a big 1990s (`top`: the small part comes first).
+// Splits a label into a big part and a caption: "25+ PPG season" is a big 25+ over PPG season, "1st-rounder, 1990s"
+// a small 1st-rounder over a big 1990s (`top`: the caption comes first).
 export function labelParts([text, short]) {
-  const smallFirst = (small, big) => ({ big, small, top: true });
-  const bigFirst = (big, small) => ({ big, small, top: false });
+  const over = (caption, big) => ({ big, caption, top: true });
+  const under = (big, caption) => ({ big, caption, top: false });
   let m;
-  if (text.startsWith("Went to college at ")) return smallFirst("College", short);
-  if (/^\d{4}s( & \d{4}s)?$/.test(short)) return smallFirst("Played in", short);
-  if ((m = /^(1st-rounder|Debut|Pts-\w+|Played (?:at|all|as a)|Started|Drafted from),? ([^,]+)$/.exec(short))) return smallFirst(m[1], m[2]);
+  if (text.startsWith("Went to college at ")) return over("College", short);
+  if (/^\d{4}s( & \d{4}s)?$/.test(short)) return over("Played in", short);
+  if (short === "Undrafted") return over("Went", short);
+  if ((m = /^(1st-rounder|Debut|Pts-\w+|Played (?:at|all|as a)|Started|Drafted from|Most|Olympic|NBA|Finals),? ([^,]+)$/.exec(short))) return over(m[1], m[2]);
   // a leading number, unless the rest has numbers of its own ("5 REB + 5 AST season")
-  if ((m = /^([\d.,/]+[+%]?|No\. 1|Top-\d+) ((?:3PT|\D)+)$/.exec(short))) return bigFirst(m[1], m[2]);
-  if ((m = /^(2nd)-(round pick)$/.exec(short) || /^([^,]+), (.+)$/.exec(short))) return bigFirst(m[1], m[2]);
-  return bigFirst(short, "");
+  if ((m = /^([\d.,/]+[+%]?|No\. 1|Top-\d+) ((?:3PT|\D)+)$/.exec(short))) return under(m[1], m[2]);
+  m = /^(2nd)-(round pick)$/.exec(short) || /^([^,]+), (.+)$/.exec(short)
+    || /^(.+?) (of .+|for \d teams|season|award|career|decades|ring)$/.exec(short);
+  return m ? under(m[1], m[2]) : under(short, "");
 }
 
 // ---------------------------------------------------------------- line breaks
-// The scoreboard font gives every character the same width, so a line's size is just its length.
-// Breaks are chosen for a phone, where the boxes are tightest; bigger screens scale the result up.
+// Sizes are in hundredths of a box's side. The scoreboard font gives every character the same width, so a line's
+// size is just its length. styles.css (.xo-lab) turns the counts set here into the same sizes on screen.
 const CH = 0.57; // width of a character, in ems
-const SMALL = 0.72; // small lettering next to big
-const GAP = 0.14; // space between the two, in ems
-const BOX = { col: [64, 35], row: [62, 56] }; // usable width and height on a phone, px
-const MAX = 24;
-
-// Words, plus pieces of hyphenated ones that are long ("double-double") or stand alone ("All-Star").
-// Each keeps its trailing space or hyphen.
-const pieces = (s) => s.split(" ").flatMap((w) => {
-  const p = w.length > 8 || w === s ? w.match(/[^-]+-?/g) : [w];
-  return [...p.slice(0, -1), `${p[p.length - 1]} `];
-});
-
-function splits(p, lines) {
-  const out = [[p.join("").trim()]];
-  if (lines > 1) for (let i = 1; i < p.length; i++) {
-    for (const rest of splits(p.slice(i), lines - 1)) out.push([p.slice(0, i).join("").trim(), ...rest]);
-  }
-  return out;
-}
+const BIG = 34;
+const CAPTION = 19;
+const GAP = 5;
 
 const longest = (lines) => Math.max(...lines.map((l) => l.length));
 
-// The most readable way to set a label in a "row" or "col" header: {big: [lines], small: [lines], top, size, smallSize}.
-export function setLabel(item, kind) {
-  const { big, small, top } = labelParts(item);
-  const [w, h] = BOX[kind];
+// Words, plus pieces of hyphenated ones that are long ("double-double") and of "All-Star" and its kind on their own.
+// Each keeps its trailing space or hyphen.
+const pieces = (s) => s.split(" ").flatMap((w) => {
+  const p = w.length > 8 || (w === s && w.startsWith("All-")) ? w.match(/[^-]+-?/g) || [w] : [w];
+  return [...p.slice(0, -1), `${p[p.length - 1]} `];
+});
+
+// `text` in up to n lines, broken only at spaces and after hyphens so the longest line is as short as it can be.
+export function wrap(text, n) {
+  const p = pieces(text);
+  let best = [text];
+  const go = (from, lines) => {
+    if (from === p.length) { if (longest(lines) < longest(best)) best = lines; return; }
+    if (lines.length === n) return;
+    for (let to = from + 1; to <= p.length; to++) go(to, [...lines, p.slice(from, to).join("").trim()]);
+  };
+  go(0, []);
+  return best;
+}
+
+// How to set a label: {big: [lines], caption: [lines], top, size, captionSize}.
+export function setLabel(item) {
+  const { big, caption, top } = labelParts(item);
+  const c = caption ? wrap(caption, caption.length > 12 ? 2 : 1) : [];
+  const captionSize = c.length ? Math.min(CAPTION, 100 / (CH * longest(c))) : 0;
+  const room = 100 - (c.length ? c.length * captionSize + GAP : 0);
   let best = null;
-  for (const b of splits(pieces(big), 3)) {
-    for (const s of small ? splits(pieces(small), 2) : [[]]) {
-      const size = Math.min(MAX, h / (b.length + SMALL * s.length + GAP), w / (CH * longest(b)));
-      const smallSize = s.length ? Math.min(size * SMALL, w / (CH * longest(s))) : 0;
-      const score = (s.length ? Math.min(size, 1.5 * smallSize) : size) - 0.2 * (b.length + s.length);
-      if (!best || score > best.score) best = { big: b, small: s, top, size, smallSize, score };
-    }
+  for (const n of [1, 2, 3]) {
+    const lines = wrap(big, n);
+    const size = Math.min(BIG, room / lines.length, 100 / (CH * longest(lines)));
+    if (!best || size > best.size + 1) best = { big: lines, caption: c, top, size, captionSize };
   }
   return best;
 }
 
-export function labelHTML(item, kind) {
-  const l = setLabel(item, kind);
+export function labelHTML(item) {
+  const l = setLabel(item);
   // everything is set in capitals except the s of a decade: 1990S reads like 19905 in this font
   const lines = (a) => a.map((t) => `<i>${esc(t).replace(/(\d0)s\b/g, "$1<u>s</u>")}</i>`).join(" ");
-  const small = l.small.length ? `<small>${lines(l.small)}</small>` : "";
-  const vars = `--bl:${l.big.length};--bn:${longest(l.big)}`
-    + (small ? `;--sl:${l.small.length};--sn:${longest(l.small)};--st:${l.small.join(" ").length}` : "");
+  const small = l.caption.length ? `<small>${lines(l.caption)}</small>` : "";
+  const vars = `--bl:${l.big.length};--bn:${longest(l.big)}` + (small ? `;--cl:${l.caption.length};--cn:${longest(l.caption)}` : "");
   return `<span class="xo-lab" style="${vars}">${l.top ? `${small} ` : ""}<b>${lines(l.big)}</b>${l.top ? "" : ` ${small}`}</span>`;
 }
 
-export function headHTML(item, kind) {
+const LOGO = 0.72; // side of the square whose area every logo's artwork covers, as a share of the box
+
+export function headHTML(item) {
   const t = teamOf(item);
-  if (!t) return labelHTML(item, kind);
-  return `<img class="xo-logo" src="${logoURL(item)}" alt="${esc(item[1])}" width="150" height="150" draggable="false" style="--w:${t[1]};--h:${t[2]}">`;
+  if (!t) return labelHTML(item);
+  const [, w, h] = t;
+  const side = Math.min(1, LOGO / Math.sqrt(w * h), 0.92 / w);
+  return `<img class="xo-logo" src="${logoURL(item)}" alt="${esc(item[1])}" width="150" height="150" draggable="false" style="--side:${Math.round(side * 100)}">`;
+}
+
+// Width of a name in the body font, counted in average letters (0.6em): m and w are wide, i and l are narrow.
+const widthOf = (s) => [...s].reduce((n, c) => n + (/[mwMW]/.test(c) ? 1.5 : /[fijlrtI'.\- ]/.test(c) ? 0.65 : /[A-Z]/.test(c) ? 1.15 : 1), 0);
+
+// A player's surname in a filled square: one line, or two when it's long and has a natural break ("Abdul-/Jabbar").
+export function surnameHTML(last) {
+  const lines = wrap(last, last.length > 9 ? 2 : 1);
+  return `<span class="xo-last${lines.length > 1 ? " two" : ""}" style="--n:${Math.max(...lines.map(widthOf)).toFixed(1)}">${lines.map(esc).join("<br>")}</span>`;
 }

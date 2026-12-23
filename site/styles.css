@@ -519,59 +519,56 @@ a.ghost { display: inline-flex; align-items: center; min-height: 44px; padding-t
 .xo-rules li { grid-template-columns: 64px 1fr; }
 .xo-rules .n { min-width: 52px; justify-self: start; }
 
-/* the 4x4 grid: corner, column headers, row headers, nine squares */
+/* Sixteen boxes, all the same size: the corner, three column headers, three row headers, nine squares.
+   The shape is set on the grid, never on a box, and everything in a box is sized from the box: --u is a hundredth
+   of its shorter side. So nothing inside can stretch one, and the design is the same at every screen size. */
 .xo-grid {
-  display: grid; grid-template-columns: 70px repeat(3, minmax(0, 1fr)); gap: 6px;
-  max-width: 520px; margin: 0 auto 12px; font-variant-numeric: tabular-nums;
+  display: grid; grid-template: repeat(4, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr)); gap: 6px;
+  width: 100%; aspect-ratio: 12 / 11; min-height: 254px; max-width: 520px; margin: 0 auto 12px; font-variant-numeric: tabular-nums;
 }
-.xo-corner {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 44px;
-  border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line);
+.xo-corner, .xo-h, .xo-cell {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 0; min-height: 0; padding: 4%; overflow: hidden; container-type: size; border-radius: 4px;
 }
-.xo-corner b { color: var(--amber); font: 650 26px/1 var(--mono); letter-spacing: -0.03em; }
-.xo-corner small { font: 500 10px var(--mono); text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-top: 3px; }
-/* A header holds a team logo or a label in scoreboard lettering (gridhead.js). Both are sized from the box
-   (cqw, cqh), so they always fit and never stretch it. --max caps the lettering, --logo the logo's height. */
+.xo-grid > * > * { --u: 0.6px; --box-w: 66px; --box-h: 60px; }
+@supports (width: 1cqmin) { .xo-grid > * > * { --u: 1cqmin; --box-w: 100cqw; --box-h: 100cqh; } }
+
+.xo-corner { background: var(--surface-2); border: 1px solid var(--line); }
+.xo-corner b { color: var(--amber); font: 400 calc(50 * var(--u))/1 var(--mono); }
+.xo-corner small { font: 400 calc(19 * var(--u))/1 var(--mono); text-transform: uppercase; color: var(--muted); }
+
+/* a header: a team logo, or a label in scoreboard lettering (gridhead.js picks the line breaks) */
 .xo-h {
-  --max: 24px; --logo: 46px;
-  position: relative; display: grid; place-items: center; min-width: 0; min-height: 44px; padding: 4px 3px; overflow: hidden;
-  container-type: size;
-  border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink);
+  background: var(--surface-2); border: 1px solid var(--line); color: var(--ink);
   transition: border-color 0.16s var(--ease-out), background 0.16s var(--ease-out);
 }
 .xo-h.hl { border-color: rgba(112, 215, 229, 0.7); background: var(--pulse-soft); }
-.xo-logo { position: absolute; left: 50%; top: 50%; width: 44px; height: auto; max-width: none; transform: translate(-50%, -50%); }
-.xo-lab { display: grid; justify-items: center; row-gap: 0.14em; font: 400 11px/1 var(--mono); text-align: center; text-transform: uppercase; }
+.xo-logo { flex: none; width: calc(var(--side) * var(--u)); height: auto; max-width: none; }
+.xo-lab {
+  --caption: min(19 * var(--u), var(--box-w) / (0.57 * var(--cn, 1)));
+  --big: min(34 * var(--u), (var(--box-h) - var(--cl, 0) * var(--caption) - 5 * var(--u)) / var(--bl), var(--box-w) / (0.57 * var(--bn)));
+  display: grid; justify-items: center; row-gap: calc(5 * var(--u));
+  font: 400 var(--big)/1 var(--mono); text-align: center; text-transform: uppercase;
+}
 .xo-lab b { font-weight: 400; }
-.xo-lab small { font-size: 9.5px; color: var(--muted); }
+.xo-lab small { font-size: var(--caption); color: var(--muted); }
 .xo-lab i { display: block; font-style: normal; white-space: nowrap; }
 .xo-lab u { text-decoration: none; text-transform: none; }
-@supports (width: 1cqw) {
-  .xo-logo { width: min(100cqw / var(--w), min(100cqh, var(--logo)) / var(--h)); }
-  .xo-lab {
-    --big: min(var(--max), 100cqh / (var(--bl) + 0.72 * var(--sl, 0) + 0.14), 100cqw / (0.57 * var(--bn)));
-    font-size: var(--big);
-  }
-  .xo-lab small { font-size: min(max(9.5px, 0.72 * var(--big)), 100cqw / (0.57 * var(--sn))); }
-}
 
 .xo-cell {
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  min-width: 0; min-height: 64px; aspect-ratio: 1; padding: 4px; overflow: hidden; cursor: pointer;
-  font: inherit; color: var(--ink); text-align: center;
-  background: var(--surface); border: 1px dashed var(--line-2); border-radius: 4px;
+  position: relative; cursor: pointer; font: inherit; color: var(--ink); text-align: center;
+  background: var(--surface); border: 1px dashed var(--line-2);
   transition: border-color 0.16s var(--ease-out), background 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out);
 }
 .xo-cell:hover { background: var(--surface-2); }
 .xo-cell:focus-visible { outline: 3px solid rgba(112, 215, 229, 0.5); outline-offset: 2px; }
 .xo-cell.sel { border-style: solid; border-color: var(--pulse); box-shadow: 0 0 0 3px rgba(112, 215, 229, 0.28); background: var(--pulse-soft); }
-.xo-plus { font: 400 22px var(--mono); color: var(--muted); line-height: 1; }
-.xo-last { max-width: 100%; font-size: 13px; font-weight: 650; line-height: 1.15; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.xo-cell.long .xo-last { font-size: 11.5px; }
-.xo-cell.xlong .xo-last { font-size: 10.5px; letter-spacing: -0.03em; white-space: normal; overflow-wrap: anywhere; line-height: 1.1; }
-.xo-first { max-width: 100%; font-size: 10px; line-height: 1.1; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.xo-pts { margin-top: 3px; padding: 1px 7px; border-radius: 3px; font: 600 11px/1.5 var(--mono); background: rgba(13, 21, 32, 0.55); border: 1px solid currentColor; }
-.xo-eg { margin-top: 3px; font: 500 10px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.xo-plus { font: 400 calc(36 * var(--u))/1 var(--mono); color: var(--muted); }
+.xo-last { max-width: 100%; font-size: min(21 * var(--u), var(--box-w) / (0.6 * var(--n))); font-weight: 650; line-height: 1.12; letter-spacing: -0.02em; white-space: nowrap; }
+.xo-last.two { font-size: min(18 * var(--u), var(--box-w) / (0.6 * var(--n))); }
+.xo-first { max-width: 100%; font-size: calc(15.5 * var(--u)); line-height: 1.2; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xo-pts { margin-top: calc(4 * var(--u)); padding: 0 0.6em; border-radius: 3px; font: 600 calc(17 * var(--u))/1.4 var(--mono); background: rgba(13, 21, 32, 0.55); border: 1px solid currentColor; }
+.xo-eg { margin-top: calc(4 * var(--u)); font: 500 calc(16 * var(--u))/1.2 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .xo-cell.filled { border-style: solid; cursor: default; }
 .xo-cell.b-deep { background: rgba(112, 215, 229, 0.18); border-color: rgba(112, 215, 229, 0.75); }
 .xo-cell.b-deep .xo-pts { color: #70d7e5; }
@@ -621,13 +618,7 @@ a.ghost { display: inline-flex; align-items: center; min-height: 44px; padding-t
 .xo-dist .drow .k { text-align: left; }
 
 @media (min-width: 561px) {
-  .xo-grid { grid-template-columns: 96px repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 480px; }
-  .xo-cell { aspect-ratio: 5 / 4; }
-  .xo-h { --max: 26px; --logo: 60px; padding: 4px 6px; }
-  .xo-last { font-size: 15px; }
-  .xo-cell.long .xo-last { font-size: 13.5px; }
-  .xo-cell.xlong .xo-last { font-size: 13px; white-space: nowrap; overflow-wrap: normal; }
-  .xo-first { font-size: 11.5px; }
+  .xo-grid { aspect-ratio: 4 / 3; gap: 8px; max-width: 480px; }
   .xo-card { padding: 28px; }
 }
 @media (max-width: 560px) {
@@ -1373,25 +1364,13 @@ body.ln-body main { padding-top: 16px; }
   /* Crossover */
   .xg-card .arena { flex: 0 0 auto; height: clamp(150px, calc(var(--room) - 366px), 460px); } /* fixed: the text under it changes length */
   .xg-card:has(.xo-end) .arena { height: clamp(150px, calc(var(--room) - 440px), 460px); }
-  .xg-card .court-r { display: flex; flex-direction: column; justify-content: center; }
+  .xg-card .court-r { display: flex; flex-direction: column; justify-content: center; container-type: inline-size; }
+  /* as tall as the room allows, but never taller than wide: boxes are square at most */
   .xg-card .xo-grid {
-    flex: 1 1 auto; width: 100%; max-width: 900px; max-height: 780px; margin: 0 auto; gap: 10px;
-    grid-template-columns: clamp(116px, 11vw, 176px) repeat(3, minmax(0, 1fr)); grid-template-rows: auto repeat(3, minmax(96px, 1fr));
+    flex: 1 1 auto; aspect-ratio: auto; min-height: 390px; max-width: 900px; max-height: 780px; margin: 0 auto; gap: 10px;
   }
-  .xg-card .xo-cell { aspect-ratio: auto; border-radius: 4px; }
-  .xg-card .xo-h { --max: clamp(28px, 2.4vw, 36px); --logo: 96px; padding: 8px 10px; }
-  /* column headers are wide and short here, so the small part goes on one line */
-  .xg-card .xo-h.col .xo-lab { --big: min(var(--max), 100cqh / (var(--bl) + 0.72 * min(1, var(--sl, 0)) + 0.14), 100cqw / (0.57 * var(--bn))); }
-  .xg-card .xo-h.col small { font-size: min(max(9.5px, 0.72 * var(--big)), 100cqw / (0.57 * var(--st))); }
-  .xg-card .xo-h.col small i { display: inline; }
-  .xg-card .xo-corner b { font-size: 38px; }
-  .xg-card .xo-corner { padding: 10px 0; }
-  .xg-card .xo-last { font-size: clamp(16px, 1.6vw, 25px); }
-  .xg-card .xo-cell.long .xo-last { font-size: clamp(14px, 1.4vw, 21px); }
-  .xg-card .xo-cell.xlong .xo-last { font-size: clamp(13px, 1.1vw, 17px); }
-  .xg-card .xo-first { font-size: clamp(12px, 1vw, 16px); }
-  .xg-card .xo-pts { font-size: 15px; padding: 2px 11px; margin-top: 8px; }
-  .xg-card .xo-plus { font-size: 36px; }
+  @supports (width: 1cqw) { .xg-card .xo-grid { max-height: min(900px, 100cqw); } }
+  .xg-card :is(.xo-corner, .xo-h, .xo-cell) { padding: 6%; }
   .xg-card .xo-sel { max-width: none; min-height: 40px; }
   .xg-card .xo-crit { font-size: 15px; }
   .xg-card .sugg { top: auto; bottom: calc(100% + 6px); } /* the box is at the bottom, so names open upward */
